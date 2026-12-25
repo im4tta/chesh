@@ -7,14 +7,15 @@
  */
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { books } from "@/content/books.mjs";
 import { spoken, DONE } from "@/content/spoken.mjs";
 import { hush, loadVoice, rustle, say, wordMarks } from "@/lib/audio";
 import { go } from "@/lib/route";
-import { finishBook, getSaved, savePlace, toggleFavorite, useSaved } from "@/lib/store";
-import { Art, usePreload } from "./art";
+import { BOOK_COINS, finishBook, getSaved, savePlace, toggleFavorite, useSaved } from "@/lib/store";
+import { Art, Cast, usePreload } from "./art";
 import * as Icon from "./icons";
-import { colorOf } from "./library";
+import { booksIn, groupById, lookOf } from "@/content/looks.mjs";
+import { knownIn } from "./library";
+import { Label, Reward } from "./parts";
 
 const WIDE = "(min-width: 760px) and (min-aspect-ratio: 1/1)";
 const subscribeWide = (onChange) => {
@@ -33,26 +34,8 @@ function Sentence({ book, text, word }) {
   ));
 }
 
-function Words({ book, index, word, actions }) {
+function Words({ book, index, word }) {
   const page = book.pages[index - 1];
-  if (index === 0) {
-    return (
-      <div className="words words-cover">
-        <h1>{book.km}</h1>
-        <p lang="en">{book.en}</p>
-        {actions}
-      </div>
-    );
-  }
-  if (!page) {
-    return (
-      <div className="words words-end">
-        <h2>{book.end?.km || "ចប់"}</h2>
-        <p lang="en">{book.end?.en || "The end"}</p>
-        {actions}
-      </div>
-    );
-  }
   return (
     <div className={`words words-${book.shelf}`}>
       {page.digit && <p className="glyph">{page.digit}</p>}
@@ -63,13 +46,10 @@ function Words({ book, index, word, actions }) {
   );
 }
 
-function Picture({ book, index }) {
-  const first = book.cover.art || book.cover.emoji ? book.cover : book.pages[0];
-  const item = index === 0 ? first : book.pages[index - 1] || book.end || { emoji: "🌟" };
-  return <div className="picture"><Art item={item} eager /></div>;
-}
+const Picture = ({ book, index }) => <div className="picture"><Art item={book.pages[index - 1]} eager /></div>;
 
 export function Reader({ book }) {
+  const look = lookOf(book);
   const wide = useWide();
   const saved = useSaved();
   const last = book.pages.length + 1;
@@ -118,7 +98,8 @@ export function Reader({ book }) {
 
   function open(to, from = at, as = mode) {
     if (to < 0 || to > last || to === from) return;
-    setTurn({ from, to, key: `${from}-${to}` });
+    // The cover and the prize are screens of their own; only pages turn.
+    setTurn([from, to].some((n) => n === 0 || n === last) ? null : { from, to, key: `${from}-${to}` });
     setAt(to);
     setMode(as);
     rustle();
@@ -147,7 +128,7 @@ export function Reader({ book }) {
     keys.current = (event) => {
       if (event.key === "ArrowRight") open(at + 1);
       else if (event.key === "ArrowLeft") open(at - 1);
-      else if (event.key === "Escape") go(book.shelf);
+      else if (event.key === "Escape") go(`shelf/${look.group}`);
       else if (event.key === " " && event.target === document.body) {
         event.preventDefault();
         if (at === 0) begin("auto");
@@ -176,43 +157,54 @@ export function Reader({ book }) {
   const isStory = book.shelf === "stories";
   const favorite = saved.favorites.includes(book.id);
   const place = saved.places[book.id] || 0;
-  const siblings = books.filter((other) => other.shelf === book.shelf);
-  const following = siblings[(siblings.indexOf(book) + 1) % siblings.length];
+  const heart = (
+    <button type="button" className={favorite ? "round round-on" : "round"} onClick={() => toggleFavorite(book.id)} aria-pressed={favorite} aria-label="ចូលចិត្ត">
+      {favorite ? <Icon.HeartFull /> : <Icon.Heart />}
+    </button>
+  );
+  const shelf = <a className="round" href={at === 0 ? "#/" : `#/book/${book.id}`} onClick={at === 0 ? undefined : (event) => { event.preventDefault(); open(0, at, "voice"); }} aria-label="ត្រឡប់"><Icon.Back /></a>;
 
-  const coverActions = (
-    <div className="actions">
-      <button type="button" className="action action-main" onClick={() => begin("auto")}>
-        <Icon.Play /><span>អានឱ្យខ្ញុំស្តាប់<small lang="en">Read to me{place > 0 && ` · page ${place}`}</small></span>
-      </button>
-      {isStory ? (
-        <button type="button" className="action" onClick={() => begin("quiet")}>
-          <Icon.Eye /><span>ខ្ញុំអានខ្លួនឯង<small lang="en">I’ll read it</small></span>
-        </button>
-      ) : (
-        <a className="action" href={`#/cards/${book.id}`}>
-          <Icon.Cards /><span>លេងកាត<small lang="en">Flashcards</small></span>
-        </a>
-      )}
-    </div>
-  );
-  const endActions = (
-    <div className="actions">
-      {isStory ? (
-        <a className="action action-main" href={`#/book/${following.id}`}>
-          <Icon.Next /><span>{following.km}<small lang="en">Next: {following.en}</small></span>
-        </a>
-      ) : (
-        <a className="action action-main" href={`#/cards/${book.id}`}>
-          <Icon.Cards /><span>លេងកាត<small lang="en">Flashcards</small></span>
-        </a>
-      )}
-      <button type="button" className="action" onClick={() => open(0, at, "voice")}>
-        <Icon.Again /><span>អានម្តងទៀត<small lang="en">Read again</small></span>
-      </button>
-    </div>
-  );
+  if (at === 0) {
+    const known = knownIn(book, saved.cards);
+    return (
+      <main className={`cover-page tone-${look.tone}`}>
+        <header className="bar">{shelf}<span className="spacer" />{heart}</header>
+        <button type="button" className="cover-cast" onClick={() => read(0, "voice")} aria-label={`ស្តាប់ ${book.km}`}><Cast name={look.cast} /></button>
+        <div className="cover-sheet">
+          <h1>{book.km}</h1>
+          <p lang="en">{book.en}</p>
+          <p className="facts"><span>{book.pages.length} ទំព័រ</span>{isStory ? saved.finished[book.id] && <span>អានចប់ហើយ ★</span> : <span>ចេះ {known} / {book.pages.length}</span>}</p>
+          <div className="actions">
+            <button type="button" className="button button-main" onClick={() => begin("auto")}><Icon.Play /><Label km={place ? "អានបន្ត" : "អានឱ្យខ្ញុំស្តាប់"} en={place ? `Read to me from page ${place}` : "Read to me"} /></button>
+            {isStory ? (
+              <button type="button" className="button" onClick={() => begin("quiet")}><Icon.Eye /><Label km="ខ្ញុំអានខ្លួនឯង" en="I’ll read it" /></button>
+            ) : (
+              <>
+                <a className="button" href={`#/play/${book.id}`}><Icon.Headphones /><Label km="ស្តាប់ ហើយរក" en="Listening game" /></a>
+                <a className="button" href={`#/cards/${book.id}`}><Icon.Cards /><Label km="លេងកាត" en="Flashcards" /></a>
+              </>
+            )}
+          </div>
+        </div>
+      </main>
+    );
+  }
+  if (at === last) {
+    const siblings = booksIn(groupById[look.group]);
+    const following = siblings[(siblings.indexOf(book) + 1) % siblings.length];
+    return (
+      <Reward cast={look.cast} tone={look.tone} title={book.end?.km || "អានចប់ហើយ!"} en={book.end?.en || "You finished the book!"} coins={BOOK_COINS}>
+        {isStory
+          ? <a className="button button-main" href={`#/book/${following.id}`}><Label km={`បន្ទាប់៖ ${following.km}`} en={`Next: ${following.en}`} /></a>
+          : <a className="button button-main" href={`#/play/${book.id}`}><Label km="ស្តាប់ ហើយរក" en="Listening game" /></a>}
+        <button type="button" className="button" onClick={() => open(0, at, "voice")}><Label km="អានម្តងទៀត" en="Read again" /></button>
+        <a className="button button-plain" href="#/"><Label km="ទំព័រដើម" en="Home" /></a>
+      </Reward>
+    );
+  }
+
   const words = (index, live) => (
-    <Words book={book} index={index} word={live ? word : -1} actions={index === 0 ? coverActions : endActions} />
+    <Words book={book} index={index} word={live ? word : -1} />
   );
   const picture = (index) => <Picture book={book} index={index} />;
   const sheet = (index, live) => <>{picture(index)}{words(index, live)}</>;
@@ -225,15 +217,13 @@ export function Reader({ book }) {
   const leafBack = forward ? turn?.to : turn?.from;
 
   return (
-    <main className={`reader cover-${colorOf(book)}`}>
+    <main className={`stage reader tone-${look.tone}`}>
       <header className="bar">
-        <a className="round" href={`#/${book.shelf}`} aria-label="ត្រឡប់ទៅធ្នើរសៀវភៅ"><Icon.Shelf /></a>
+        {shelf}
         <div className="track" role="progressbar" aria-label="ទំព័រ" aria-valuemin={0} aria-valuemax={book.pages.length} aria-valuenow={Math.min(at, book.pages.length)}>
           <span style={{ width: `${(Math.min(at, book.pages.length) / book.pages.length) * 100}%` }} />
         </div>
-        <button type="button" className={favorite ? "round round-on" : "round"} onClick={() => toggleFavorite(book.id)} aria-pressed={favorite} aria-label="ចូលចិត្ត">
-          {favorite ? <Icon.HeartFull /> : <Icon.Heart />}
-        </button>
+        {heart}
       </header>
 
       <div className={wide ? "volume volume-wide" : "volume"} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { swipe.current = null; }}>
@@ -254,13 +244,11 @@ export function Reader({ book }) {
       </div>
 
       <footer className="controls">
-        <button type="button" className="big" onClick={() => open(at - 1)} disabled={at === 0} aria-label="ទំព័រមុន"><Icon.Back /></button>
-        {at > 0 && at < last && (
-          <button type="button" className="big big-play" onClick={toggleAuto} aria-label={mode === "auto" ? "ឈប់អាន" : "អានឱ្យខ្ញុំស្តាប់"}>
-            {mode === "auto" ? <Icon.Pause /> : <Icon.Play />}
-          </button>
-        )}
-        <button type="button" className="big" onClick={() => open(at + 1)} disabled={at === last} aria-label="ទំព័របន្ទាប់"><Icon.Next /></button>
+        <button type="button" className="big" onClick={() => open(at - 1)} aria-label="ទំព័រមុន"><Icon.Back /></button>
+        <button type="button" className="big big-play" onClick={toggleAuto} aria-label={mode === "auto" ? "ឈប់អាន" : "អានឱ្យខ្ញុំស្តាប់"}>
+          {mode === "auto" ? <Icon.Pause /> : <Icon.Play />}
+        </button>
+        <button type="button" className="big" onClick={() => open(at + 1)} aria-label="ទំព័របន្ទាប់"><Icon.Next /></button>
       </footer>
     </main>
   );

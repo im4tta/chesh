@@ -2,12 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { bookById, books } from "@/content/books.mjs";
+import { groupById } from "@/content/looks.mjs";
 import { isDue, pickRound } from "@/lib/learning.mjs";
 import { useRoute } from "@/lib/route";
 import { getSaved, useSaved } from "@/lib/store";
 import { Flashcards } from "./flashcards";
-import { Library } from "./library";
+import { Game } from "./game";
+import { Library, Shelf } from "./library";
+import { Me } from "./me";
+import { useReady } from "./parts";
 import { Reader } from "./reader";
+import { Welcome } from "./welcome";
 
 const every = books.filter((book) => book.shelf !== "stories").flatMap((book) => book.pages);
 
@@ -15,7 +20,8 @@ export const cardsDue = (records) => every.filter((card) => isDue(records, card.
 
 export function App() {
   const [screen, id] = useRoute();
-  const { night } = useSaved();
+  const { night, friend } = useSaved();
+  const ready = useReady();
   // Remount the cards for every round, so each gets a fresh pick.
   const [round, setRound] = useState(0);
   const book = Object.hasOwn(bookById, id ?? "") ? bookById[id] : null;
@@ -35,5 +41,9 @@ export function App() {
   if (screen === "review") {
     return <Flashcards key={`review-${round}`} pick={() => pickRound(getSaved().cards, cardsDue(getSaved().cards))} onAgain={again} />;
   }
-  return <Library shelf={screen} />;
+  if (screen === "play") return <Game key={`${id}-${round}`} id={id} book={book?.shelf === "stories" ? null : book} onAgain={again} />;
+  if (ready && !friend) return <Welcome />;
+  if (screen === "me") return <Me />;
+  if (screen === "shelf" && Object.hasOwn(groupById, id ?? "")) return <Shelf group={groupById[id]} />;
+  return <Library />;
 }

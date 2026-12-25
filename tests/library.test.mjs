@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { books } from "../src/content/books.mjs";
+import { friends, groups, lookOf } from "../src/content/looks.mjs";
 import { spokenTexts } from "../src/content/spoken.mjs";
 import { answer, isDue, nextStreak, pickRound, requeue, ROUND } from "../src/lib/learning.mjs";
+import { byText, makeQuiz, QUESTIONS } from "../src/lib/quiz.mjs";
 
 const root = new URL("..", import.meta.url);
 const clips = JSON.parse(readFileSync(new URL("src/content/audio.json", root)));
@@ -81,4 +83,24 @@ test("the streak counts days in a row", () => {
   assert.equal(nextStreak(one, new Date(2026, 0, 31)).count, 1);
   assert.equal(nextStreak(one, new Date(2026, 1, 1)).count, 2);
   assert.equal(nextStreak(one, new Date(2026, 1, 2)).count, 1);
+});
+
+test("every book sits in one category and has a character", () => {
+  const placed = groups.flatMap((group) => group.books);
+  assert.deepEqual([...placed].sort(), books.map((b) => b.id).sort());
+  const cast = [...groups, ...friends, ...books.map(lookOf)].map((look) => look.cast);
+  for (const name of cast) assert.ok(existsSync(new URL(`public/cast/${name}.webp`, root)), name);
+});
+
+test("a quiz asks for one of four different answers", () => {
+  for (const id of [undefined, "mix", ...books.filter((b) => b.shelf !== "stories").map((b) => b.id)]) {
+    const quiz = makeQuiz(id);
+    assert.ok(quiz.length > 0 && quiz.length <= QUESTIONS, id);
+    for (const { book, page, choices } of quiz) {
+      assert.equal(choices.length, 4);
+      assert.ok(choices.includes(page));
+      assert.equal(new Set(choices.map((c) => c.km)).size, 4);
+      if (!byText(book)) assert.equal(new Set(choices.map((c) => c.art || c.emoji + (c.count || "") || c.digit)).size, 4, book.id);
+    }
+  }
 });

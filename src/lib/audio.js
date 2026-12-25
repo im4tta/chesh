@@ -100,3 +100,24 @@ export function rustle() {
   source.connect(filter).connect(context.destination);
   source.start();
 }
+
+function notes(list, type, volume) {
+  if (context?.state !== "running") return;
+  for (const [frequency, at, length] of list) {
+    const tone = context.createOscillator();
+    const gain = context.createGain();
+    const start = context.currentTime + at;
+    tone.type = type;
+    tone.frequency.value = frequency;
+    gain.gain.setValueAtTime(volume, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + length);
+    tone.connect(gain).connect(context.destination);
+    tone.start(start);
+    tone.stop(start + length);
+  }
+}
+/** A coin dropping in. */
+export const ding = () => notes([[988, 0, 0.12], [1319, 0.08, 0.4]], "triangle", 0.12);
+/** A soft "not that one". */
+export const bump = () => notes([[196, 0, 0.18], [165, 0.1, 0.22]], "sine", 0.16);
+export const fanfare = () => notes([[523, 0, 0.25], [659, 0.12, 0.25], [784, 0.24, 0.25], [1047, 0.36, 0.7]], "triangle", 0.12);
