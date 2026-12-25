@@ -1,13 +1,16 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { bookById, books } from "@/content/books.mjs";
 import { booksIn, groups, lookOf } from "@/content/looks.mjs";
 import { isKnown, ROUND } from "@/lib/learning.mjs";
-import { toggleFavorite, useSaved } from "@/lib/store";
+import { greeting } from "@/lib/chatter.mjs";
+import { getSaved, markSeen, toggleFavorite, useSaved } from "@/lib/store";
+import { chat, loadTalk, quiet } from "@/lib/talk";
 import { cardsDue } from "./app";
 import { Art, Cast } from "./art";
 import * as Icon from "./icons";
-import { Avatar, Coins, Label, TabBar, useReady } from "./parts";
+import { Coins, Friend, Label, TabBar, useReady } from "./parts";
 
 export const coverOf = (book) => (book.cover.art || book.cover.emoji ? book.cover : book.pages[0]);
 export const knownIn = (book, records) => book.pages.filter((page) => isKnown(records, page.id)).length;
@@ -15,11 +18,11 @@ export const knownIn = (book, records) => book.pages.filter((page) => isKnown(re
 /** What to do next: go on with an open book, review, or start a new story. */
 function suggestion(saved) {
   const open = books.find((book) => saved.places[book.id] > 0);
-  if (open) return { href: `#/book/${open.id}`, km: open.km, en: open.en, button: "អានបន្ត", buttonEn: "Keep reading", ...lookOf(open) };
+  if (open) return { href: `#/book/${open.id}`, km: open.km, en: open.en, button: "អានបន្ត", buttonEn: "Keep reading", talk: "resume", bubble: "បន្តទៀត!", ...lookOf(open) };
   const due = cardsDue(saved.cards).length;
-  if (due) return { href: "#/review", km: "តោះរំលឹកពាក្យ", en: `${Math.min(due, ROUND)} cards to review`, button: "លេងកាត", buttonEn: "Flashcards", cast: "elephant", tone: "grape" };
+  if (due) return { href: "#/review", km: "តោះរំលឹកពាក្យ", en: `${Math.min(due, ROUND)} cards to review`, button: "លេងកាត", buttonEn: "Flashcards", talk: "review", bubble: "នៅចាំទេ?", cast: "elephant", tone: "grape" };
   const story = booksIn(groups[0]).find((book) => !saved.finished[book.id]) || books[0];
-  return { href: `#/book/${story.id}`, km: story.km, en: story.en, button: "អានឥឡូវ", buttonEn: "Read now", ...lookOf(story) };
+  return { href: `#/book/${story.id}`, km: story.km, en: story.en, button: "អានឥឡូវ", buttonEn: "Read now", talk: "idle", bubble: "មកអានខ្ញុំ!", ...lookOf(story) };
 }
 
 function Heading({ km, en, href }) {
@@ -55,25 +58,62 @@ function BookCard({ book, saved }) {
           ? saved.finished[book.id] && <span className="done" role="img" aria-label="អានចប់ហើយ"><Icon.Star /></span>
           : <span className="meter" role="img" aria-label={`ចេះ ${known} ក្នុង ${book.pages.length}`}><span style={{ width: `${(known / book.pages.length) * 100}%` }} /></span>}
       </a>
-      <button type="button" className={favorite ? "heart heart-on" : "heart"} onClick={() => toggleFavorite(book.id)} aria-pressed={favorite} aria-label={`ចូលចិត្ត ${book.km}`}>
+      <button type="button" className={favorite ? "heart heart-on" : "heart"} onClick={() => { toggleFavorite(book.id); if (!favorite) chat("favorite"); }} aria-pressed={favorite} aria-label={`ចូលចិត្ត ${book.km}`}>
         {favorite ? <Icon.HeartFull /> : <Icon.Heart />}
       </button>
     </div>
   );
 }
 
+const IDLE = 14000;
+let greeted = false; // once each time the app is opened
+
+/** Greet the child, and offer an idea when nothing happens for a while. */
+function useCompany(ready, idea) {
+  const latest = useRef(idea);
+  useEffect(() => { latest.current = idea; });
+  useEffect(() => {
+    if (!ready) return;
+    let here = true;
+    let timer;
+    let nudges = 0;
+    const wait = () => {
+      clearTimeout(timer);
+      if (nudges < 2) timer = setTimeout(() => { nudges++; chat(nudges === 1 ? latest.current : "idle").then(() => here && wait()); }, IDLE);
+    };
+    loadTalk("chat");
+    if (!greeted) {
+      greeted = true;
+      const kind = greeting(getSaved());
+      markSeen();
+      chat(kind);
+    }
+    wait();
+    window.addEventListener("pointerdown", wait);
+    window.addEventListener("scroll", wait, { passive: true });
+    return () => {
+      here = false;
+      clearTimeout(timer);
+      window.removeEventListener("pointerdown", wait);
+      window.removeEventListener("scroll", wait);
+      quiet();
+    };
+  }, [ready]);
+}
+
 export function Library() {
   const saved = useSaved();
   const ready = useReady();
-  if (!ready) return <main className="splash"><Cast name="star" /></main>;
   const next = suggestion(saved);
+  useCompany(ready, next.talk);
+  if (!ready) return <main className="splash"><Cast name="star" /></main>;
   const favorites = saved.favorites.map((id) => bookById[id]).filter(Boolean);
   const grid = (ids) => <div className="grid">{ids.map((id) => <BookCard key={id} book={bookById[id]} saved={saved} />)}</div>;
 
   return (
     <main className="home">
       <header className="hello">
-        <a href="#/me" aria-label="រង្វាន់របស់ខ្ញុំ"><Avatar cast={saved.friend} /></a>
+        <Friend cast={saved.friend} />
         <h1>សួស្តី{saved.name && <em> {saved.name}</em>}!<small>តោះរៀនអ្វីថ្មីថ្ងៃនេះ</small></h1>
         <Coins count={saved.coins} />
       </header>
@@ -83,7 +123,7 @@ export function Library() {
           <Label km={next.km} en={next.en} />
           <span className="button button-main"><Label km={next.button} en={next.buttonEn} /></span>
         </span>
-        <span className="bubble" aria-hidden="true">សួស្តី!</span>
+        <span className="bubble" aria-hidden="true">{next.bubble}</span>
         <Cast name={next.cast} />
       </a>
 

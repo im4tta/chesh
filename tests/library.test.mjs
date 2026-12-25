@@ -5,6 +5,8 @@ import { books } from "../src/content/books.mjs";
 import { friends, groups, lookOf } from "../src/content/looks.mjs";
 import { spokenTexts } from "../src/content/spoken.mjs";
 import { answer, isDue, nextStreak, pickRound, requeue, ROUND } from "../src/lib/learning.mjs";
+import { ending, greeting, opening, pickLine, reaction, remember } from "../src/lib/chatter.mjs";
+import { talk } from "../src/content/talk.mjs";
 import { byText, makeQuiz, QUESTIONS } from "../src/lib/quiz.mjs";
 
 const root = new URL("..", import.meta.url);
@@ -103,4 +105,33 @@ test("a quiz asks for one of four different answers", () => {
       if (!byText(book)) assert.equal(new Set(choices.map((c) => c.art || c.emoji + (c.count || "") || c.digit)).size, 4, book.id);
     }
   }
+});
+
+test("the friend goes through every line before repeating one", () => {
+  for (const [kind, lines] of Object.entries(talk)) {
+    let said = [];
+    const heard = lines.map(() => {
+      const [km, en] = pickLine(kind, said);
+      assert.ok(en, km);
+      said = remember(said, km);
+      return km;
+    });
+    assert.equal(new Set(heard).size, lines.length, kind);
+    assert.equal(pickLine(kind, said)[0], heard[0], `${kind}: oldest first`);
+  }
+});
+
+test("the friend reacts to what happened", () => {
+  const at = (hour) => new Date(2026, 0, 10, hour);
+  const greet = (hoursAgo, hour, streak) => greeting({ seen: at(hour).getTime() - hoursAgo * 3600000, streak }, at(hour), () => 0);
+  assert.equal(greeting({ seen: null }), "meet");
+  assert.equal(greet(100, 9), "away");
+  assert.equal(greet(1, 9), "again");
+  assert.deepEqual([8, 13, 18, 22, 2].map((hour) => greet(20, hour)), ["morning", "day", "evening", "night", "night"]);
+  assert.equal(greet(20, 9, { count: 4 }), "streak");
+  assert.deepEqual([3, 2, 1].map((left) => reaction({ right: false, misses: 0, left })), ["wrong", "twoLeft", "oneLeft"]);
+  assert.equal(reaction({ right: true, misses: 1, run: 0, ms: 100 }), "recovered");
+  assert.deepEqual([1, 2, 3, 4, 5].map((run) => reaction({ right: true, misses: 0, run, ms: 900 })), ["right", "fast", "three", "fast", "five"]);
+  assert.deepEqual([8, 5, 1].map((score) => ending(score, 8)), ["perfect", "good", "hard"]);
+  for (const book of books) assert.ok(talk[opening(book)], book.id);
 });

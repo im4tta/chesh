@@ -393,3 +393,21 @@ img.art { width: 100%; height: 100%; object-fit: contain; pointer-events: none; 
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .confetti { display: none; }
 }
+
+/* The child's friend, talking */
+.friend { flex: none; border-radius: 50%; transition: transform 0.15s; }
+.friend:active { transform: scale(0.9) rotate(-8deg); }
+.saying { position: fixed; z-index: 30; top: calc(env(safe-area-inset-top) + 10px); left: 0; right: 0; display: grid; justify-items: center; padding: 0 12px; pointer-events: none; }
+.saying p { display: flex; align-items: center; gap: 10px; max-width: 460px; padding: 6px 22px 6px 6px; border-radius: 40px; background: #fff; color: #2a1a12; box-shadow: 0 8px 26px rgb(0 0 0 / 0.28); animation: speak 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.saying .avatar { flex: none; animation: nod 0.5s ease-in-out infinite alternate; }
+.saying-text { font-weight: 700; line-height: 1.5; }
+.saying-text small { display: block; font-weight: 500; font-size: 0.8rem; color: #6d5a4e; line-height: 1.35; }
+@keyframes speak { from { opacity: 0; transform: translateY(-24px) scale(0.85); } }
+@keyframes nod { from { transform: rotate(-5deg); } to { transform: rotate(5deg) scale(1.04); } }
+.newcomer { display: inline-flex; align-items: center; gap: 10px; margin-top: 10px; padding: 5px 20px 5px 5px; border-radius: 40px; background: #ffe9a8; color: #2a1a12; }
+/* On pages with the friend's picture, the bubble grows out of it. */
+.home ~ .saying { justify-items: start; padding-left: 14px; }
+.tabbar svg { width: 32px; height: 32px; }
+.bento .tile-black > svg { width: 56px; height: 56px; padding: 9px; }
+.button svg { width: 32px; height: 32px; }
+@media (max-width: 359px) { .bento .tile-black { padding-inline: 12px; gap: 10px; } .bento .tile-black > svg { width: 38px; height: 38px; padding: 5px; } }

@@ -2,14 +2,16 @@
 
 /** The child's own rewards: best books on a podium, and friends to win. */
 
+import { useEffect } from "react";
 import { books } from "@/content/books.mjs";
 import { friends, lookOf } from "@/content/looks.mjs";
 import { isKnown } from "@/lib/learning.mjs";
-import { setProfile, toggleNight, useSaved } from "@/lib/store";
+import { getSaved, setProfile, toggleNight, useSaved } from "@/lib/store";
+import { chat, loadTalk, quiet } from "@/lib/talk";
 import { Art, Cast } from "./art";
 import * as Icon from "./icons";
 import { coverOf, knownIn } from "./library";
-import { Avatar, Coins, TabBar, useReady } from "./parts";
+import { Avatar, Coins, Friend, TabBar, useReady } from "./parts";
 
 function Step({ rank, entry }) {
   return (
@@ -27,8 +29,18 @@ function Step({ rank, entry }) {
   );
 }
 
+let admired = false; // the friend talks about the prizes once, not on every visit
+
 export function Me() {
   const saved = useSaved();
+  useEffect(() => {
+    loadTalk("chat");
+    if (!admired && getSaved().coins > 0) {
+      admired = true;
+      chat("rewards");
+    }
+    return quiet;
+  }, []);
   if (!useReady()) return <main className="splash"><Cast name="star" /></main>;
   const started = books
     .filter((book) => book.shelf !== "stories")
@@ -45,10 +57,10 @@ export function Me() {
   return (
     <main className="home me">
       <header className="hello">
-        <Avatar cast={saved.friend} />
+        <Friend cast={saved.friend} />
         <h1>{saved.name || "ខ្ញុំ"}<small lang="en">My rewards</small></h1>
         <Coins count={saved.coins} />
-        <button type="button" className="round" onClick={toggleNight} aria-label={saved.night ? "ពន្លឺថ្ងៃ" : "ពន្លឺយប់"}>{saved.night ? <Icon.Sun /> : <Icon.Moon />}</button>
+        <button type="button" className="round" onClick={() => { toggleNight(); chat(saved.night ? "lightsOn" : "lightsOff"); }} aria-label={saved.night ? "ពន្លឺថ្ងៃ" : "ពន្លឺយប់"}>{saved.night ? <Icon.Sun /> : <Icon.Moon />}</button>
       </header>
 
       <h2 className="podium-title">សៀវភៅដែលខ្ញុំពូកែ<small lang="en">My best books</small></h2>
@@ -73,7 +85,7 @@ export function Me() {
           {friends.map((friend) => {
             const locked = saved.coins < friend.coins;
             return (
-              <button key={friend.cast} type="button" disabled={locked} aria-pressed={saved.friend === friend.cast} aria-label={locked ? `${friend.cast}, ${friend.coins} កាក់` : friend.cast} className={locked ? "locked" : ""} onClick={() => setProfile({ friend: friend.cast })}>
+              <button key={friend.cast} type="button" aria-disabled={locked} aria-pressed={saved.friend === friend.cast} aria-label={locked ? `${friend.cast}, ${friend.coins} កាក់` : friend.cast} className={locked ? "locked" : ""} onClick={() => { if (!locked) setProfile({ friend: friend.cast }); chat(locked ? "locked" : "meet"); }}>
                 <Avatar cast={friend.cast} />
                 {locked && <span className="price"><span className="coin" aria-hidden="true">★</span>{friend.coins}</span>}
               </button>

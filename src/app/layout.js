@@ -17,11 +17,17 @@ const battambang = Battambang({
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
+const share = { url: `${basePath}/assets/share.jpg`, width: 1200, height: 630 };
+
 export const metadata = {
+  metadataBase: new URL("https://im4tta.github.io"),
   title: "ចេះ Chesh — សៀវភៅរៀនភាសាខ្មែរ",
-  description: "Khmer picture books that read themselves aloud, with flashcards. Free, offline, no accounts.",
+  description: "Khmer stories and games that talk, for children. Free, offline, no accounts.",
   manifest: `${basePath}/assets/site.webmanifest`,
+  openGraph: { images: [share] },
+  twitter: { card: "summary_large_image", images: [share] },
   icons: {
+    icon: { url: `${basePath}/assets/favicon-48.png`, sizes: "48x48", type: "image/png" },
     apple: `${basePath}/assets/apple-touch-icon.png`,
   },
   other: {

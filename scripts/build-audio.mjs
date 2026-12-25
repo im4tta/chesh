@@ -9,13 +9,13 @@
  *   [{ "file": "0.wav", "texts": ["ឆ្កែ", "ឆ្មា"], "use": [true, false] }]
  * Optional: `use` drops bad takes (a later batch replaces earlier takes);
  * `words` is the word timing from KiriTTS's get_word_timestamps, needed when a
- * text has pauses inside it; `highlight` keeps that timing so the app can light
+ * text has pauses inside it; `speed` replaces the usual SPEED; `highlight` keeps that timing so the app can light
  * up each word as it is read; `say` maps a text to what was spoken for it.
- * Each clip is cut out, trimmed and levelled, and each book becomes one mono
+ * Each clip is cut out, trimmed, slowed down (SPEED) and levelled, and each book becomes one mono
  * mp3 (public/audio/<book>.mp3) with an index in src/content/audio.json.
  * Needs ffmpeg. The voice is "Maly".
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,6 +28,23 @@ const EDGE = 0.04; // silence kept before a clip
 const TAIL = 0.09; // and after it
 const GAP = 0.12; // silence between clips, wider than any decoder's offset
 const LOUDNESS = 0.11;
+const SPEED = 0.7; // children need it slower than KiriTTS speaks; the pitch stays the same
+
+const slower = (clip, speed) =>
+  new Promise((resolve, reject) => {
+    const filter = `apad=pad_dur=0.3,atempo=${speed},atrim=end_sample=${Math.round(clip.length / speed)}`;
+    const raw = ["-f", "f32le", "-ar", String(RATE), "-ac", "1"];
+    const ffmpeg = spawn("ffmpeg", ["-v", "error", ...raw, "-i", "-", "-af", filter, ...raw, "-"], { stdio: ["pipe", "pipe", "inherit"] });
+    const out = [];
+    ffmpeg.stdout.on("data", (data) => out.push(data));
+    ffmpeg.on("error", reject);
+    ffmpeg.on("close", (code) => {
+      if (code) return reject(new Error(`ffmpeg: ${code}`));
+      const all = Buffer.concat(out);
+      resolve(new Float32Array(all.buffer.slice(all.byteOffset, all.byteOffset + all.length)));
+    });
+    ffmpeg.stdin.end(Buffer.from(clip.buffer, clip.byteOffset, clip.byteLength));
+  });
 
 const decode = (file) => {
   const raw = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-ac", "1", "-ar", String(RATE), "-f", "f32le", "-"], { maxBuffer: 1 << 28 });
@@ -107,6 +124,21 @@ function groupWords(words, texts, say = {}) {
   });
 }
 
+/** Where one text runs straight into the next, split the sound at its quietest moment. */
+function splitRuns(samples, runs, groups) {
+  const level = (frame) => samples.subarray(frame * FRAME, (frame + 1) * FRAME).reduce((sum, v) => sum + v * v, 0);
+  const out = runs.map((run) => [...run]);
+  groups.slice(1).forEach((group, i) => {
+    const first = Math.round(groups[i].at(-1).end * 100) - 5, last = Math.round(group[0].start * 100) + 5;
+    const at = out.findIndex(([a, b]) => a < first && b > last);
+    if (at < 0) return;
+    let quiet = first;
+    for (let f = first; f <= last; f++) if (level(f) < level(quiet)) quiet = f;
+    out.splice(at, 1, [out[at][0], quiet], [quiet, out[at][1]]);
+  });
+  return out;
+}
+
 /** Cut at the word timing: each text owns the sounds from its first word on. */
 function cutByWords(runs, groups) {
   const starts = groups.map((g) => g[0].start * 100 - 10);
@@ -128,7 +160,7 @@ function marks(text, group, clipStart) {
     for (const char of letters(word.text)) at = text.indexOf(char, at) + char.length;
     while (at < text.length && /[^\p{L}\p{N}]/u.test(text[at])) at++; // punctuation and spaces go with the word before
     if (joined || word.text === "ៗ") out.at(-1)[0] = at;
-    else out.push([at, Number(Math.max(0, word.start - clipStart).toFixed(2))]);
+    else out.push([at, Number((Math.max(0, word.start - clipStart) / SPEED).toFixed(2))]);
     joined = word.text === "ក" || word.text === "មេ"; // first syllables of កវែង and មេអំបៅ
   }
   return out;
@@ -144,19 +176,19 @@ if (!folder) throw new Error("usage: node scripts/build-audio.mjs <folder with b
 
 const clips = new Map();
 const timing = new Map();
-for (const { file, texts, use, words, highlight, say } of JSON.parse(fs.readFileSync(path.join(folder, "batches.json"), "utf8"))) {
+for (const { file, texts, use, words, highlight, say, speed = SPEED } of JSON.parse(fs.readFileSync(path.join(folder, "batches.json"), "utf8"))) {
   const samples = decode(path.join(folder, file));
   const runs = findSpeech(samples);
   const groups = words && groupWords(words, texts, say);
-  const cuts = groups ? cutByWords(runs, groups) : assign(runs, texts);
+  const cuts = groups ? cutByWords(splitRuns(samples, runs, groups), groups) : assign(runs, texts);
   // A cut should fall on a longer pause than any pause left inside a clip.
   const between = Math.min(...cuts.slice(1).map(([a], i) => a - cuts[i][1]));
   const inside = Math.max(0, ...runs.slice(1).map(([a], i) => [a, a - runs[i][1]]).filter(([a]) => !cuts.some((c) => c[0] === a)).map(([, gap]) => gap));
   console.log(`${file}: ${texts.length} clips, shortest cut ${between * 10} ms, longest pause inside ${inside * 10} ms${!groups && inside >= between ? "  <- check" : ""}`);
-  cuts.forEach(([a, b], i) => {
+  await Promise.all(cuts.map(async ([a, b], i) => {
     if (use && !use[i]) return;
-    const from = Math.max(0, a * FRAME - EDGE * RATE), to = Math.min(samples.length, b * FRAME + TAIL * RATE);
-    const clip = samples.slice(from, to);
+    const from = Math.max((cuts[i - 1]?.[1] ?? 0) * FRAME, a * FRAME - EDGE * RATE), to = Math.min((cuts[i + 1]?.[0] ?? Infinity) * FRAME, samples.length, b * FRAME + TAIL * RATE);
+    const clip = await slower(samples.slice(from, to), speed);
     const fade = 0.012 * RATE;
     for (let j = 0; j < fade; j++) { clip[j] *= j / fade; clip[clip.length - 1 - j] *= j / fade; }
     // Same loudness for every clip, never clipping.
@@ -165,7 +197,7 @@ for (const { file, texts, use, words, highlight, say } of JSON.parse(fs.readFile
     const peak = clip.reduce((p, v) => Math.max(p, Math.abs(v)), 0);
     if (highlight) timing.set(texts[i], marks(texts[i], groups[i], from / RATE));
     clips.set(texts[i], clip.map((v) => v * Math.min(LOUDNESS / rms, 0.95 / peak)));
-  });
+  }));
 }
 
 const missing = [...new Set(Object.values(wanted).flat())].filter((text) => !clips.has(text));
