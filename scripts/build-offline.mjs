@@ -20,7 +20,7 @@ const entry = (file) => {
 // The shelf must look complete at once; pages and voices follow in the background.
 const covers = new Set(books.map((book) => `art/${book.cover.art}.webp`));
 const isCore = (f) =>
-  f === "index.html" || (f.startsWith("_next/static/") && !f.endsWith(".map")) || f === "audio/app.mp3" || covers.has(f) ||
+  f === "index.html" || (f.startsWith("_next/static/") && !f.endsWith(".map")) || f === "audio/app.mp3" || covers.has(f) || f.startsWith("cast/") ||
   /^assets\/(site\.webmanifest|android-chrome-.*\.png)$/.test(f);
 
 const core = files.filter(isCore).sort().map(entry);

@@ -29,3 +29,8 @@ export function usePreload(items) {
     }
   }, [names]);
 }
+
+/** A character without a background, to stand in front of things. */
+export function Cast({ name, className = "" }) {
+  return <img className={`cast ${className}`} src={`${base}/cast/${name}.webp`} alt="" draggable="false" />;
+}
