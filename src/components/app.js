@@ -12,6 +12,7 @@ import { Library, Shelf } from "./library";
 import { Me } from "./me";
 import { Bubble, useReady } from "./parts";
 import { Reader } from "./reader";
+import { Settings } from "./settings";
 import { Welcome } from "./welcome";
 
 const every = books.filter((book) => book.shelf !== "stories").flatMap((book) => book.pages);
@@ -24,7 +25,7 @@ export function App() {
 
 function Screen() {
   const [screen, id] = useRoute();
-  const { night, friend } = useSaved();
+  const { night, english, friend } = useSaved();
   const ready = useReady();
   // Remount the cards for every round, so each gets a fresh pick.
   const [round, setRound] = useState(0);
@@ -32,7 +33,8 @@ function Screen() {
 
   useEffect(() => {
     document.documentElement.dataset.night = night ? "yes" : "no";
-  }, [night]);
+    document.documentElement.dataset.english = english ? "yes" : "no";
+  }, [night, english]);
   useEffect(() => {
     window.scrollTo(0, 0); // in braces: newer browsers return a promise, which React would call
   }, [screen, id]);
@@ -48,6 +50,7 @@ function Screen() {
   if (screen === "play") return <Game key={`${id}-${round}`} id={id} book={book?.shelf === "stories" ? null : book} onAgain={again} />;
   if (ready && !friend) return <Welcome />;
   if (screen === "me") return <Me />;
+  if (screen === "settings") return <Settings />;
   if (screen === "shelf" && Object.hasOwn(groupById, id ?? "")) return <Shelf group={groupById[id]} />;
   return <Library />;
 }

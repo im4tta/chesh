@@ -48,7 +48,7 @@ export function Game({ id, book, onAgain }) {
       if (step.current !== at) return;
       heard.start();
       // No answer for a while: say so kindly, and read the word once more.
-      if (done && nudge) idle.current = setTimeout(async () => { if (await chat("waiting")) ask(false); }, 9000);
+      if (done && nudge) idle.current = setTimeout(async () => { if ((await chat("waiting")) !== false && step.current === at) ask(false); }, 9000);
     };
     const timer = setTimeout(async () => {
       if (at === 0 && (await chat("start")) === false) return;
@@ -66,7 +66,7 @@ export function Game({ id, book, onAgain }) {
       setWrong([...wrong, page.id]);
       run.current = 0;
       const kind = reaction({ right: false, misses: wrong.length, left: now.choices.length - wrong.length - 1 });
-      if (await chat(kind)) if (step.current === at) say(now.book.id, spoken(now.page));
+      if ((await chat(kind)) !== false) if (step.current === at) say(now.book.id, spoken(now.page));
       return;
     }
     setRight(true);

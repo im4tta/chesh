@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from "react";
 import { talkFiles } from "@/content/talk.mjs";
 import { hush, loadVoice, say } from "./audio";
-import { pickLine, remember } from "./chatter.mjs";
+import { pickLine, remember, speaksUp } from "./chatter.mjs";
 import { getSaved, rememberLine } from "./store";
 
 let line = null;
@@ -35,9 +35,11 @@ export function quiet() {
 
 /**
  * Say something that fits `kind`, a key of src/content/talk.mjs.
- * @returns {Promise<boolean | null>} as `say`: true once heard to the end
+ * @returns {Promise<boolean | null>} as `say`: true once heard to the end, null
+ *   when the settings keep the friend quiet
  */
 export async function chat(kind) {
+  if (!speaksUp(kind, getSaved().chatty)) return null;
   const [km, en] = pickLine(kind, getSaved().said);
   rememberLine(remember(getSaved().said, km));
   const speaking = say(fileOf(kind), km); // first, as it ends the line before

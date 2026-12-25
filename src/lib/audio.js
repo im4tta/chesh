@@ -7,6 +7,8 @@
  */
 
 import clips from "@/content/audio.json";
+import { getSaved } from "./store";
+import { stretch } from "./stretch.mjs";
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const buffers = new Map();
@@ -45,6 +47,16 @@ export function hush() {
   playing.resolve(false);
 }
 
+/** One clip as a buffer of its own, spoken at the speed chosen in the settings. */
+function cut(buffer, [start, length], speed) {
+  const { sampleRate } = buffer;
+  const sound = buffer.getChannelData(0).subarray(Math.round(start * sampleRate), Math.round((start + length) * sampleRate));
+  const spoken = stretch(sound, speed, sampleRate);
+  const clip = context.createBuffer(1, spoken.length, sampleRate);
+  clip.getChannelData(0).set(spoken);
+  return clip;
+}
+
 /** Word ends in a sentence, [[end of the word, seconds], …], if we have them. */
 export const wordMarks = (book, text) => clips[book]?.[text]?.[2];
 
@@ -75,20 +87,21 @@ export function say(book, text, onWord) {
       if (ctx.state !== "running") return end(null);
       const buffer = await loadVoice(book);
       if (current !== token) return;
+      const { speed } = getSaved();
       const source = ctx.createBufferSource();
-      source.buffer = buffer;
+      source.buffer = cut(buffer, clip, speed);
       source.connect(ctx.destination);
       source.onended = () => end(true);
       token.source = source;
-      source.start(0, clip[0], clip[1]);
-      if (onWord) token.timers = (clip[2] || []).map(([, at], i) => setTimeout(() => onWord(i), at * 1000));
+      source.start();
+      if (onWord) token.timers = (clip[2] || []).map(([, at], i) => setTimeout(() => onWord(i), (at / speed) * 1000));
     })().catch(() => end(null));
   });
 }
 
 /** The soft rustle of a page turning. */
 export function rustle() {
-  if (context?.state !== "running") return;
+  if (!getSaved().sounds || context?.state !== "running") return;
   const length = context.sampleRate * 0.22;
   const buffer = context.createBuffer(1, length, context.sampleRate);
   const data = buffer.getChannelData(0);
@@ -103,7 +116,7 @@ export function rustle() {
 }
 
 function notes(list, type, volume) {
-  if (context?.state !== "running") return;
+  if (!getSaved().sounds || context?.state !== "running") return;
   for (const [frequency, at, length] of list) {
     const tone = context.createOscillator();
     const gain = context.createGain();

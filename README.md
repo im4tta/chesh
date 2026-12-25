@@ -9,6 +9,7 @@ Chesh combines two earlier projects: the illustrated books of [akshara](https://
 - **Listening game**: hear a word, find it among four.
 - **Flashcards**: say it, turn the card, "I knew it" or "not yet". Known cards return after 1, 2, 4, 9 and 18 days.
 - **A friend that talks**: about 100 recorded lines, chosen by what just happened (time of day, a long absence, a fast answer, three in a row, two choices left…), and none repeated until the others for that moment have been used. Nothing is generated or sent anywhere.
+- **Settings** (the gear on the rewards page): voice speed without changing the pitch, how much the friend talks, sound effects, English on or off, night mode, name, start over.
 - **Rewards**: coins for right answers and finished books, new friends to unlock, and a podium of the child's own best books. Nothing is compared with other children.
 - **Offline**: the shelf is saved on the first visit (1.9 MB); all pages and voices (about 8 MB) follow in the background.
 - One recorded voice throughout, made with [KiriTTS](https://www.kiritts.com) (voice: Maly).

@@ -15,6 +15,11 @@ export function pickLine(kind, said = [], random = Math.random) {
 }
 export const remember = (said = [], km) => [...said.filter((line) => line !== km), km].slice(-REMEMBERED);
 
+/** Things the friend says unasked. The rest answers something the child did. */
+const UNASKED = /^(morning|day|evening|night|again|away|streak|resume|review|idle|rewards|waiting|sayIt|start|finished.*|open.*)$/;
+/** Whether to speak, given the setting: "lots", "little" or "off". */
+export const speaksUp = (kind, chatty) => kind === "poke" || chatty === "lots" || (chatty === "little" && !UNASKED.test(kind));
+
 /** What to say when the app opens. `seen` is when it was last opened. */
 export function greeting({ seen, streak }, now = new Date(), random = Math.random) {
   if (!seen) return "meet";

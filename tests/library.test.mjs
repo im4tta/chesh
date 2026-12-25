@@ -5,7 +5,8 @@ import { books } from "../src/content/books.mjs";
 import { friends, groups, lookOf } from "../src/content/looks.mjs";
 import { spokenTexts } from "../src/content/spoken.mjs";
 import { answer, isDue, nextStreak, pickRound, requeue, ROUND } from "../src/lib/learning.mjs";
-import { ending, greeting, opening, pickLine, reaction, remember } from "../src/lib/chatter.mjs";
+import { ending, greeting, opening, pickLine, reaction, remember, speaksUp } from "../src/lib/chatter.mjs";
+import { stretch } from "../src/lib/stretch.mjs";
 import { talk } from "../src/content/talk.mjs";
 import { byText, makeQuiz, QUESTIONS } from "../src/lib/quiz.mjs";
 
@@ -134,4 +135,27 @@ test("the friend reacts to what happened", () => {
   assert.deepEqual([1, 2, 3, 4, 5].map((run) => reaction({ right: true, misses: 0, run, ms: 900 })), ["right", "fast", "three", "fast", "five"]);
   assert.deepEqual([8, 5, 1].map((score) => ending(score, 8)), ["perfect", "good", "hard"]);
   for (const book of books) assert.ok(talk[opening(book)], book.id);
+});
+
+test("the friend talks as much as the settings allow", () => {
+  const heard = (chatty) => Object.keys(talk).filter((kind) => speaksUp(kind, chatty));
+  assert.equal(heard("lots").length, Object.keys(talk).length);
+  assert.deepEqual(heard("off"), ["poke"]);
+  assert.ok(heard("little").includes("wrong") && heard("little").includes("perfect"));
+  assert.ok(!heard("little").includes("idle") && !heard("little").includes("open-stories"));
+});
+
+test("changing the voice speed changes the length, not the pitch or loudness", () => {
+  const rate = 24000;
+  const tone = Float32Array.from({ length: rate }, (_, i) => 0.5 * Math.sin((2 * Math.PI * 220 * i) / rate));
+  for (const speed of [0.7, 0.85, 1.25]) {
+    const out = stretch(tone, speed, rate);
+    assert.equal(out.length, Math.round(rate / speed));
+    const middle = out.subarray(3000, out.length - 3000);
+    let crossings = 0;
+    for (let i = 1; i < middle.length; i++) if (middle[i - 1] < 0 && middle[i] >= 0) crossings++;
+    assert.ok(Math.abs((crossings * rate) / middle.length - 220) < 4, `${speed}: pitch`);
+    const loud = Math.sqrt(middle.reduce((sum, v) => sum + v * v, 0) / middle.length);
+    assert.ok(Math.abs(loud - 0.5 / Math.SQRT2) < 0.03, `${speed}: loudness ${loud}`);
+  }
 });
