@@ -1,29 +1,35 @@
 {
-  "name": "Chesh — ចេះភាសាខ្មែរ",
+  "name": "ចេះ Chesh — សៀវភៅរៀនភាសាខ្មែរ",
   "short_name": "Chesh",
-  "description": "Learn Khmer with Chesh — alphabet, vocabulary, numbers, and more.",
-  "start_url": "/",
+  "description": "Khmer picture books that read themselves aloud, with flashcards.",
+  "id": "../",
+  "start_url": "../",
+  "scope": "../",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone"],
-  "orientation": "portrait",
-  "background_color": "#FEF3C7",
-  "theme_color": "#D97706",
-  "categories": ["education", "kids", "language"],
+  "background_color": "#dcefe9",
+  "theme_color": "#dcefe9",
+  "categories": [
+    "education",
+    "kids",
+    "language"
+  ],
   "lang": "km",
   "icons": [
     {
-      "src": "/assets/icon-192.svg",
+      "src": "android-chrome-192x192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png"
     },
     {
-      "src": "/assets/icon-512.svg",
+      "src": "android-chrome-512x512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png"
+    },
+    {
+      "src": "maskable-icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-  ],
-  "screenshots": [],
-  "shortcuts": []
+  ]
 }

@@ -1,37 +1,29 @@
-import { Geist, Geist_Mono, Noto_Sans_Khmer, Baloo_2 } from "next/font/google";
+import { Battambang, Kantumruy_Pro } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// One family for the whole interface: Khmer and Latin drawn to match.
+const kantumruy = Kantumruy_Pro({
+  variable: "--font-ui",
+  subsets: ["khmer", "latin"],
+  weight: ["500", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const notoSansKhmer = Noto_Sans_Khmer({
-  variable: "--font-khmer",
+// Letters use the traditional book shapes children meet at school.
+const battambang = Battambang({
+  variable: "--font-letter",
   subsets: ["khmer"],
-  weight: ["400", "500", "600", "700"],
-});
-
-// A rounded, friendly display face for headings and buttons — reads as
-// playful/kid-oriented without competing with the Khmer script for
-// attention.
-const baloo = Baloo_2({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: ["400", "700"],
 });
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 export const metadata = {
-  title: "Chesh — ចេះភាសាខ្មែរ",
-  description: "Chesh helps you learn Khmer — alphabet, vocabulary, numbers, and more.",
+  title: "ចេះ Chesh — សៀវភៅរៀនភាសាខ្មែរ",
+  description: "Khmer picture books that read themselves aloud, with flashcards. Free, offline, no accounts.",
   manifest: `${basePath}/assets/site.webmanifest`,
+  icons: {
+    apple: `${basePath}/assets/apple-touch-icon.png`,
+  },
   other: {
     "apple-mobile-web-app-capable": "yes",
     "apple-mobile-web-app-status-bar-style": "default",
@@ -40,14 +32,17 @@ export const metadata = {
   },
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#dcefe9",
+};
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="km">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${notoSansKhmer.variable} ${baloo.variable} antialiased`}
-      >
-        {children}
-      </body>
+    <html lang="km" className={`${kantumruy.variable} ${battambang.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }
