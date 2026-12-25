@@ -4,13 +4,21 @@
 
 import { useEffect, useRef, useState } from "react";
 import { lookOf } from "@/content/looks.mjs";
-import { DONE, PRAISE, spoken, TRY_AGAIN } from "@/content/spoken.mjs";
-import { bump, ding, hush, loadVoice, say } from "@/lib/audio";
+import { spoken } from "@/content/spoken.mjs";
+import { bump, ding, loadVoice, say } from "@/lib/audio";
+import { ending, reaction } from "@/lib/chatter.mjs";
 import { byText, makeQuiz } from "@/lib/quiz.mjs";
 import { getSaved, recordAnswer, recordDay } from "@/lib/store";
+import { chat, loadTalk, quiet } from "@/lib/talk";
 import { Art, usePreload } from "./art";
 import * as Icon from "./icons";
 import { Label, Reward } from "./parts";
+
+/** How long ago the child heard the word, in milliseconds. */
+function stopwatch() {
+  let since = Infinity;
+  return { start: () => { since = Date.now(); }, reset: () => { since = Infinity; }, time: () => (since === Infinity ? Infinity : Date.now() - since) };
+}
 
 export function Game({ id, book, onAgain }) {
   const [quiz] = useState(() => makeQuiz(id, getSaved().cards));
@@ -19,28 +27,46 @@ export function Game({ id, book, onAgain }) {
   const [right, setRight] = useState(false);
   const [score, setScore] = useState(0);
   const step = useRef(0); // guards against a page that has moved on
+  const run = useRef(0); // right answers in a row
+  const [heard] = useState(stopwatch);
+  const idle = useRef(null);
   const now = quiz[at];
   const back = book ? `#/book/${book.id}` : "#/";
   usePreload((quiz[at + 1]?.choices || []).concat(now?.choices || []));
 
   useEffect(() => {
-    loadVoice("app").catch(() => {});
-    return () => { step.current = -1; hush(); };
+    loadTalk("play");
+    return () => { step.current = -1; clearTimeout(idle.current); quiet(); };
   }, []);
   useEffect(() => {
     step.current = at;
     if (!now) return;
-    const timer = setTimeout(() => say(now.book.id, spoken(now.page)), 350);
-    return () => clearTimeout(timer);
-  }, [at, now]);
+    heard.reset();
+    loadVoice(now.book.id).catch(() => {});
+    const ask = async (nudge) => {
+      const done = await say(now.book.id, spoken(now.page));
+      if (step.current !== at) return;
+      heard.start();
+      // No answer for a while: say so kindly, and read the word once more.
+      if (done && nudge) idle.current = setTimeout(async () => { if (await chat("waiting")) ask(false); }, 9000);
+    };
+    const timer = setTimeout(async () => {
+      if (at === 0 && (await chat("start")) === false) return;
+      if (step.current === at) ask(true);
+    }, 350);
+    return () => { clearTimeout(timer); clearTimeout(idle.current); };
+  }, [at, now, heard]);
 
   async function choose(page) {
     if (right || wrong.includes(page.id)) return;
+    clearTimeout(idle.current);
     if (page.id !== now.page.id) {
       bump();
       if (!wrong.length) recordAnswer(now.page.id, false);
       setWrong([...wrong, page.id]);
-      if (await say("app", TRY_AGAIN)) if (step.current === at) say(now.book.id, spoken(now.page));
+      run.current = 0;
+      const kind = reaction({ right: false, misses: wrong.length, left: now.choices.length - wrong.length - 1 });
+      if (await chat(kind)) if (step.current === at) say(now.book.id, spoken(now.page));
       return;
     }
     setRight(true);
@@ -49,10 +75,11 @@ export function Game({ id, book, onAgain }) {
       recordAnswer(now.page.id, true);
       setScore(score + 1);
     }
-    const last = at + 1 === quiz.length;
-    if (last) recordDay();
+    if (at + 1 === quiz.length) recordDay();
+    run.current = wrong.length ? 0 : run.current + 1;
+    const kind = reaction({ right: true, misses: wrong.length, run: run.current, ms: heard.time() });
     const pause = new Promise((resolve) => setTimeout(resolve, 1100));
-    await Promise.all([say("app", last ? DONE : PRAISE[at % PRAISE.length]), pause]);
+    await Promise.all([chat(kind), pause]);
     if (step.current !== at) return;
     setAt(at + 1);
     setWrong([]);
@@ -63,7 +90,7 @@ export function Game({ id, book, onAgain }) {
     const perfect = score === quiz.length;
     const stars = perfect ? 3 : score >= quiz.length / 2 ? 2 : 1;
     return (
-      <Reward tone={book ? lookOf(book).tone : "coral"} stars={stars} coins={score}
+      <Reward tone={book ? lookOf(book).tone : "coral"} stars={stars} coins={score} talk={ending(score, quiz.length)}
         title={perfect ? "ពូកែឥតខ្ចោះ!" : "ពូកែណាស់!"} en={perfect ? "Perfect score!" : "Well done!"} text={`ត្រូវ ${score} ក្នុង ${quiz.length}`}>
         <button type="button" className="button button-main" onClick={onAgain}><Label km="លេងម្តងទៀត" en="Play again" /></button>
         <a className="button" href={back}><Label km="ចប់" en="Finish" /></a>

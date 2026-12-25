@@ -4,6 +4,7 @@ import { useState } from "react";
 import { friends } from "@/content/looks.mjs";
 import { ding } from "@/lib/audio";
 import { setProfile, useSaved } from "@/lib/store";
+import { loadTalk } from "@/lib/talk";
 import { Cast } from "./art";
 import { Avatar, Label } from "./parts";
 
@@ -25,7 +26,7 @@ export function Welcome() {
         <div className="welcome-text">
           <h1>ចេះអាន ចេះនិយាយ</h1>
           <p>សៀវភៅរឿង និងល្បែង អានជាភាសាខ្មែរ<br /><span lang="en">Khmer stories and games that talk</span></p>
-          <button type="button" className="button button-main" onClick={() => setStep(1)}><Label km="ចាប់ផ្តើម" en="Get started" /></button>
+          <button type="button" className="button button-main" onClick={() => { loadTalk("chat"); setStep(1); }}><Label km="ចាប់ផ្តើម" en="Get started" /></button>
         </div>
       </main>
     );

@@ -7,10 +7,12 @@
  */
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { spoken, DONE } from "@/content/spoken.mjs";
-import { hush, loadVoice, rustle, say, wordMarks } from "@/lib/audio";
+import { spoken } from "@/content/spoken.mjs";
+import { loadVoice, rustle, say, wordMarks } from "@/lib/audio";
+import { opening } from "@/lib/chatter.mjs";
 import { go } from "@/lib/route";
 import { BOOK_COINS, finishBook, getSaved, savePlace, toggleFavorite, useSaved } from "@/lib/store";
+import { chat, loadTalk, quiet } from "@/lib/talk";
 import { Art, Cast, usePreload } from "./art";
 import * as Icon from "./icons";
 import { booksIn, groupById, lookOf } from "@/content/looks.mjs";
@@ -62,20 +64,21 @@ export function Reader({ book }) {
 
   const stop = useCallback(() => {
     reading.current++;
-    hush();
+    quiet();
   }, []);
 
   useEffect(() => {
     loadVoice(book.id).catch(() => {});
-    say(book.id, book.km);
+    loadTalk("chat");
+    // Title first, then a word from the friend, unless the child is already off.
+    say(book.id, book.km).then((heard) => heard && chat(opening(book)));
     return stop;
   }, [book, stop]);
 
   const linesOn = (index) => {
     if (index === 0) return [book.km];
     const page = book.pages[index - 1];
-    if (page) return [spoken(page), page.word].filter(Boolean);
-    return [book.end?.km];
+    return [spoken(page), page.word].filter(Boolean);
   };
 
   /** Read a page aloud; in "auto" go on to the next one. */
@@ -85,13 +88,13 @@ export function Reader({ book }) {
     setWord(-1);
     let heard = true;
     for (const line of linesOn(index)) {
-      heard = line ? await say(book.id, line, setWord) : await say("app", DONE);
+      heard = await say(book.id, line, setWord);
       if (reading.current !== id) return;
       if (!heard) break;
     }
     setWord(-1);
     if (as !== "auto") return;
-    if (!heard || index >= last) return setMode("voice"); // no sound here: leave the pages to the child
+    if (!heard) return setMode("voice"); // no sound here: leave the pages to the child
     await new Promise((resolve) => setTimeout(resolve, 900));
     if (reading.current === id) open(index + 1, index, as);
   }
@@ -105,14 +108,16 @@ export function Reader({ book }) {
     rustle();
     if (to === last) finishBook(book.id);
     else savePlace(book.id, to);
-    if (as === "quiet" && to !== last) {
+    if (as === "quiet" || to === last) { // the prize does its own talking
       stop();
       setWord(-1);
+      if (to === last) setMode("voice");
     } else read(to, as);
   }
 
   const begin = (as) => open(Math.max(1, getSaved().places[book.id] || 0), 0, as);
   const toggleAuto = () => {
+    if (at === last) return;
     if (mode === "auto") {
       stop();
       setWord(-1);
@@ -158,7 +163,7 @@ export function Reader({ book }) {
   const favorite = saved.favorites.includes(book.id);
   const place = saved.places[book.id] || 0;
   const heart = (
-    <button type="button" className={favorite ? "round round-on" : "round"} onClick={() => toggleFavorite(book.id)} aria-pressed={favorite} aria-label="ចូលចិត្ត">
+    <button type="button" className={favorite ? "round round-on" : "round"} onClick={() => { toggleFavorite(book.id); if (!favorite && at === 0) chat("favorite"); }} aria-pressed={favorite} aria-label="ចូលចិត្ត">
       {favorite ? <Icon.HeartFull /> : <Icon.Heart />}
     </button>
   );
@@ -193,7 +198,8 @@ export function Reader({ book }) {
     const siblings = booksIn(groupById[look.group]);
     const following = siblings[(siblings.indexOf(book) + 1) % siblings.length];
     return (
-      <Reward cast={look.cast} tone={look.tone} title={book.end?.km || "អានចប់ហើយ!"} en={book.end?.en || "You finished the book!"} coins={BOOK_COINS}>
+      <Reward cast={look.cast} tone={look.tone} title={book.end?.km || "អានចប់ហើយ!"} en={book.end?.en || "You finished the book!"} coins={BOOK_COINS}
+        talk={isStory ? "finished" : "finishedWords"} first={book.end && (() => say(book.id, book.end.km))}>
         {isStory
           ? <a className="button button-main" href={`#/book/${following.id}`}><Label km={`បន្ទាប់៖ ${following.km}`} en={`Next: ${following.en}`} /></a>
           : <a className="button button-main" href={`#/play/${book.id}`}><Label km="ស្តាប់ ហើយរក" en="Listening game" /></a>}

@@ -10,7 +10,7 @@ import { Flashcards } from "./flashcards";
 import { Game } from "./game";
 import { Library, Shelf } from "./library";
 import { Me } from "./me";
-import { useReady } from "./parts";
+import { Bubble, useReady } from "./parts";
 import { Reader } from "./reader";
 import { Welcome } from "./welcome";
 
@@ -19,6 +19,10 @@ const every = books.filter((book) => book.shelf !== "stories").flatMap((book) =>
 export const cardsDue = (records) => every.filter((card) => isDue(records, card.id));
 
 export function App() {
+  return <><Screen /><Bubble /></>;
+}
+
+function Screen() {
   const [screen, id] = useRoute();
   const { night, friend } = useSaved();
   const ready = useReady();

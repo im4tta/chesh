@@ -20,11 +20,13 @@ const entry = (file) => {
 // The shelf must look complete at once; pages and voices follow in the background.
 const covers = new Set(books.map((book) => `art/${book.cover.art}.webp`));
 const isCore = (f) =>
-  f === "index.html" || (f.startsWith("_next/static/") && !f.endsWith(".map")) || f === "audio/app.mp3" || covers.has(f) || f.startsWith("cast/") ||
-  /^assets\/(site\.webmanifest|android-chrome-.*\.png)$/.test(f);
+  f === "index.html" || (f.startsWith("_next/static/") && !f.endsWith(".map")) || covers.has(f) || f.startsWith("cast/") ||
+  /^assets\/(site\.webmanifest|icon-192\.png)$/.test(f);
 
 const core = files.filter(isCore).sort().map(entry);
-const rest = files.filter((f) => /^(art|audio)\//.test(f) && !isCore(f)).sort().map(entry);
+// The friend's voice comes first: it speaks on every screen.
+const isTalk = (f) => /^audio\/(chat|play)\.mp3$/.test(f);
+const rest = files.filter((f) => /^(art|audio)\//.test(f) && !isCore(f)).sort((a, b) => isTalk(b) - isTalk(a) || (a < b ? -1 : 1)).map(entry);
 
 const template = fs.readFileSync(path.join(root, "scripts/sw-template.js"), "utf8");
 fs.writeFileSync(

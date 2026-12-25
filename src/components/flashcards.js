@@ -7,11 +7,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { books } from "@/content/books.mjs";
-import { DONE, PRAISE, spoken, TRY_AGAIN } from "@/content/spoken.mjs";
-import { ding, hush, loadVoice, say } from "@/lib/audio";
+import { spoken } from "@/content/spoken.mjs";
+import { ding, loadVoice, say } from "@/lib/audio";
+import { ending, reaction } from "@/lib/chatter.mjs";
 import { requeue } from "@/lib/learning.mjs";
 import { go } from "@/lib/route";
 import { recordAnswer, recordDay } from "@/lib/store";
+import { chat, loadTalk, quiet } from "@/lib/talk";
 import { Art, usePreload } from "./art";
 import * as Icon from "./icons";
 import { lookOf } from "@/content/looks.mjs";
@@ -28,14 +30,16 @@ export function Flashcards({ book, pick, onAgain }) {
   const [earned, setEarned] = useState(0);
   const [wordFirst, setWordFirst] = useState(false);
   const busy = useRef(false);
+  const run = useRef(0); // cards known in a row
   const card = queue[at];
   const from = card && bookOf.get(card.id);
   usePreload([card, queue[at + 1]]);
   const isLetter = from?.shelf === "letters";
 
   useEffect(() => {
-    loadVoice("app").catch(() => {});
-    return hush;
+    loadTalk("play");
+    const timer = setTimeout(() => chat("sayIt"), 500);
+    return () => { clearTimeout(timer); quiet(); };
   }, []);
   useEffect(() => {
     if (from) loadVoice(from.id).catch(() => {});
@@ -62,7 +66,8 @@ export function Flashcards({ book, pick, onAgain }) {
     // A missed card may have been put back, so the round ends only when none follow.
     const over = at + 1 >= (knew ? queue : requeue(queue, at)).length;
     if (over) recordDay();
-    say("app", over ? DONE : knew ? PRAISE[at % PRAISE.length] : TRY_AGAIN);
+    run.current = knew ? run.current + 1 : 0;
+    if (!over) chat(knew ? reaction({ right: true, misses: 0, run: run.current }) : "notYet");
     setTurned(false);
     setAt(at + 1);
     setTimeout(() => { busy.current = false; }, 250); // ignore a double tap
@@ -90,7 +95,7 @@ export function Flashcards({ book, pick, onAgain }) {
     const knew = round - missed.length;
     const none = round === 0;
     return (
-      <Reward tone={book ? lookOf(book).tone : "grape"} coins={earned} stars={none ? undefined : missed.length === 0 ? 3 : knew >= round / 2 ? 2 : 1}
+      <Reward tone={book ? lookOf(book).tone : "grape"} coins={earned} talk={none ? undefined : ending(knew, round)} stars={none ? undefined : missed.length === 0 ? 3 : knew >= round / 2 ? 2 : 1}
         title={none ? "គ្មានកាតត្រូវរំលឹកទេ" : "ពូកែណាស់!"} en={none ? "No cards to review now" : "Well done!"} text={none ? null : `ចាំ ${knew} ក្នុង ${round}`}>
         {!none && <button type="button" className="button button-main" onClick={onAgain}><Label km="លេងម្តងទៀត" en="Play again" /></button>}
         <a className="button" href={book ? `#/book/${book.id}` : "#/"}><Label km="ចប់" en="Finish" /></a>

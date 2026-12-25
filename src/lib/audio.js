@@ -51,13 +51,13 @@ export const wordMarks = (book, text) => clips[book]?.[text]?.[2];
 /**
  * Say one text, stopping whatever was being said.
  * @param {(word: number) => void} [onWord] called as each word begins
- * @returns {Promise<boolean>} true once heard to the end; false if it was
- *   interrupted or could not be played.
+ * @returns {Promise<boolean | null>} true once heard to the end, false if it was
+ *   interrupted, null if it could not be played.
  */
 export function say(book, text, onWord) {
   hush();
   const clip = clips[book]?.[text];
-  if (!clip) return Promise.resolve(false);
+  if (!clip) return Promise.resolve(null);
 
   return new Promise((resolve) => {
     const token = { source: null, timers: [], resolve };
@@ -71,7 +71,8 @@ export function say(book, text, onWord) {
       const ctx = getContext();
       // Browsers hold sound until the first tap; don't queue a clip for later.
       if (ctx.state !== "running") await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 300))]);
-      if (ctx.state !== "running") return end(false);
+      if (current !== token) return;
+      if (ctx.state !== "running") return end(null);
       const buffer = await loadVoice(book);
       if (current !== token) return;
       const source = ctx.createBufferSource();
@@ -81,7 +82,7 @@ export function say(book, text, onWord) {
       token.source = source;
       source.start(0, clip[0], clip[1]);
       if (onWord) token.timers = (clip[2] || []).map(([, at], i) => setTimeout(() => onWord(i), at * 1000));
-    })().catch(() => end(false));
+    })().catch(() => end(null));
   });
 }
 
