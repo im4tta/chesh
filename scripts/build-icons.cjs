@@ -20,9 +20,9 @@ const sky = "radial-gradient(circle at 32% 22%,#5cc8ff,#1b7fe6 75%)";
 /** The tiger saying ក. `inset` leaves room for phones that crop icons to a circle. */
 const app = (round, inset = 0) => `<div style="position:absolute;inset:0;border-radius:${round}%;background:${sky};overflow:hidden">
   <img src="${tiger}" style="position:absolute;width:${84 - inset}vw;left:${1 + inset * 0.75}vw;top:${31 + inset * 0.1}vw">
-  <div style="position:absolute;right:${6 + inset * 0.75}vw;top:${6 + inset * 0.75}vw;width:${42 - inset * 0.4}vw;height:${35 - inset * 0.35}vw;border-radius:46% 46% 46% 10%;background:#fff;color:#e8590c;font:700 ${36 - inset * 0.4}vw/${40 - inset * 0.4}vw ${family};text-align:center;box-shadow:0 1.500vw 3vw #0003">ក</div></div>`;
+  <div style="position:absolute;right:${6 + inset * 0.75}vw;top:${6 + inset * 0.75}vw;width:${42 - inset * 0.4}vw;height:${35 - inset * 0.35}vw;border-radius:46% 46% 46% 10%;background:#fff;color:#e8590c;font:700 ${36 - inset * 0.4}vw/${33 - inset * 0.33}vw ${family};text-align:center;box-shadow:0 1.500vw 3vw #0003">ក</div></div>`;
 /** Too small for a tiger: the bubble alone. */
-const small = `<div style="position:absolute;inset:0;border-radius:26%;background:#e8590c;color:#fff;font:700 100vw/124vw ${family};text-align:center">ក</div>`;
+const small = `<div style="position:absolute;inset:0;border-radius:26%;background:#e8590c;color:#fff;font:700 100vw/102vw ${family};text-align:center">ក</div>`;
 const share = `<div style="position:absolute;inset:0;background:#f7efe3">
   <div style="position:absolute;inset:50px;border-radius:70px;background:${sky}"></div>
   <img src="${data("public/cast/dragon.webp", "image/webp")}" style="position:absolute;height:400px;right:70px;bottom:50px">
