@@ -7,7 +7,7 @@ import { answer, nextStreak } from "./learning.mjs";
 
 export const BOOK_COINS = 5;
 const KEY = "chesh_library_v1";
-const EMPTY = { cards: {}, places: {}, finished: {}, favorites: [], streak: null, night: false, friend: null, name: "", coins: 0, seen: null, said: [] };
+const EMPTY = { cards: {}, places: {}, finished: {}, favorites: [], streak: null, night: false, friend: null, name: "", coins: 0, seen: null, said: [], speed: 1, chatty: "lots", sounds: true, english: true };
 let state = null;
 const listeners = new Set();
 
@@ -40,6 +40,7 @@ export const getSaved = read;
 
 /** A right answer earns a coin; so does each finished story, times five. */
 export const recordAnswer = (id, knew) => update((s) => ({ cards: answer(s.cards, id, knew), coins: s.coins + (knew ? 1 : 0) }));
+export const eraseAll = () => update(() => EMPTY);
 export const setProfile = (profile) => update(() => profile);
 export const rememberLine = (said) => update(() => ({ said }));
 export const markSeen = () => update(() => ({ seen: Date.now() }));

@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { books } from "@/content/books.mjs";
 import { friends, lookOf } from "@/content/looks.mjs";
 import { isKnown } from "@/lib/learning.mjs";
-import { getSaved, setProfile, toggleNight, useSaved } from "@/lib/store";
+import { getSaved, setProfile, useSaved } from "@/lib/store";
 import { chat, loadTalk, quiet } from "@/lib/talk";
 import { Art, Cast } from "./art";
 import * as Icon from "./icons";
@@ -60,7 +60,7 @@ export function Me() {
         <Friend cast={saved.friend} />
         <h1>{saved.name || "ខ្ញុំ"}<small lang="en">My rewards</small></h1>
         <Coins count={saved.coins} />
-        <button type="button" className="round" onClick={() => { toggleNight(); chat(saved.night ? "lightsOn" : "lightsOff"); }} aria-label={saved.night ? "ពន្លឺថ្ងៃ" : "ពន្លឺយប់"}>{saved.night ? <Icon.Sun /> : <Icon.Moon />}</button>
+        <a className="round" href="#/settings" aria-label="ការកំណត់"><Icon.Gear /></a>
       </header>
 
       <h2 className="podium-title">សៀវភៅដែលខ្ញុំពូកែ<small lang="en">My best books</small></h2>
