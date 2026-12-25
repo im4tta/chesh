@@ -22,7 +22,7 @@ export function Offline() {
     // Letters, words and voices are saved on install. Pictures follow quietly,
     // unless the family asked their phone to save data.
     navigator.serviceWorker.ready.then((registration) => {
-      if (!navigator.connection?.saveData) registration.active?.postMessage({ type: "SAVE_PICTURES" });
+      if (!navigator.connection?.saveData) registration.active?.postMessage({ type: "SAVE_REST" });
     });
   }, []);
 

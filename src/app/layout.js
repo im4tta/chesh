@@ -18,8 +18,8 @@ const battambang = Battambang({
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 export const metadata = {
-  title: "Chesh — ចេះភាសាខ្មែរ",
-  description: "Chesh helps you learn Khmer — alphabet, vocabulary, numbers, and more.",
+  title: "ចេះ Chesh — សៀវភៅរៀនភាសាខ្មែរ",
+  description: "Khmer picture books that read themselves aloud, with flashcards. Free, offline, no accounts.",
   manifest: `${basePath}/assets/site.webmanifest`,
   icons: {
     apple: `${basePath}/assets/apple-touch-icon.png`,
@@ -36,7 +36,7 @@ export const viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#bfe9ff",
+  themeColor: "#dcefe9",
 };
 
 export default function RootLayout({ children }) {

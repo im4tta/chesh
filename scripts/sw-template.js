@@ -2,11 +2,11 @@
 // build and writes the result to out/sw.js. Each entry is [path, content hash],
 // so an update downloads only the files that changed.
 const CORE = /* CORE */ [];
-const PICTURES = /* PICTURES */ [];
+const REST = /* REST */ [];
 
 const CACHE = "chesh";
 const BASE = self.location.pathname.replace(/sw\.js$/, "");
-const REVISION = new Map([...CORE, ...PICTURES]);
+const REVISION = new Map([...CORE, ...REST]);
 const keyFor = (path) => `${BASE}${path}?rev=${REVISION.get(path)}`;
 
 async function save(cache, path) {
@@ -16,16 +16,16 @@ async function save(cache, path) {
   await cache.put(keyFor(path), response);
 }
 
-async function saveAll(list) {
+async function saveAll(list, atOnce) {
   const cache = await caches.open(CACHE);
   const queue = list.map(([path]) => path);
   const worker = async () => {
     while (queue.length) await save(cache, queue.shift());
   };
-  await Promise.all(Array.from({ length: 6 }, worker));
+  await Promise.all(Array.from({ length: atOnce }, worker));
 }
 
-self.addEventListener("install", (event) => event.waitUntil(saveAll(CORE)));
+self.addEventListener("install", (event) => event.waitUntil(saveAll(CORE, 6)));
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
@@ -54,5 +54,5 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
-  if (event.data?.type === "SAVE_PICTURES") event.waitUntil(saveAll(PICTURES).catch(() => {})); // resumes on the next visit
+  if (event.data?.type === "SAVE_REST") event.waitUntil(saveAll(REST, 2).catch(() => {})); // two at a time, so the open book loads first; resumes on the next visit
 });

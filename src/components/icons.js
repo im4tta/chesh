@@ -1,26 +1,25 @@
-const Icon = ({ children, size = 28 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {children}
-  </svg>
-);
+const icon = (children, fill = "none") =>
+  function Icon() {
+    return (
+      <svg viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {children}
+      </svg>
+    );
+  };
 
-export const Speaker = (p) => <Icon {...p}><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.2a8 8 0 0 1 0 11.6" /></Icon>;
-export const Back = (p) => <Icon {...p}><path d="M15 5l-7 7 7 7" /></Icon>;
-export const Next = (p) => <Icon {...p}><path d="M9 5l7 7-7 7" /></Icon>;
-export const Play = (p) => <Icon {...p}><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></Icon>;
-export const Stop = (p) => <Icon {...p}><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" /></Icon>;
-export const Pencil = (p) => <Icon {...p}><path d="M4 20l1.2-4.6L16.4 4.2a1.7 1.7 0 0 1 2.4 0l1 1a1.7 1.7 0 0 1 0 2.4L8.6 18.8z" /><path d="M14 6.6l3.4 3.4" /></Icon>;
-export const Again = (p) => <Icon {...p}><path d="M5 12a7 7 0 1 0 2.2-5.1" /><path d="M4.5 4v4h4" /></Icon>;
-export const Check = (p) => <Icon {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></Icon>;
-export const Home = (p) => <Icon {...p}><path d="M4 11.5L12 5l8 6.5" /><path d="M6.5 10v9h11v-9" /></Icon>;
-export const Star = ({ size = 28, on = true }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" fill={on ? "#ffb703" : "#dbe4ee"} stroke={on ? "#d48a00" : "#c3d0de"} strokeWidth="1.4" strokeLinejoin="round" />
-  </svg>
-);
-export const Flame = ({ size = 22 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2.500-7 1.500 1 2 2 2.200 3C12 8 12.500 5 12 2z" fill="#ff7a1a" />
-    <path d="M12 12c.500 2 2.500 2.700 2.500 5a2.500 2.500 0 0 1-5 0c0-2 2-3 2.500-5z" fill="#ffd34d" />
-  </svg>
-);
+export const Shelf = icon(<path d="M4 4h4v16H4zM8 6h4v14H8zM13 6.6l3.8-1 3.6 13.8-3.8 1z" />);
+export const Next = icon(<path d="M9 5l7 7-7 7" />);
+export const Back = icon(<path d="M15 5l-7 7 7 7" />);
+export const Play = icon(<path d="M7 4.5v15l12-7.5z" />, "currentColor");
+export const Pause = icon(<path d="M8 5v14M16 5v14" strokeWidth="4.5" />);
+export const Speaker = icon(<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11" />);
+export const Cards = icon(<path d="M4 8.2l9.5-2.6 3.3 12.2-9.5 2.6zM15.5 5.5H20v12.6h-1.4" />);
+export const Eye = icon(<><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.6" fill="currentColor" /></>);
+export const Check = icon(<path d="M4.5 12.5l5 5 10-11" strokeWidth="3.4" />);
+export const Again = icon(<path d="M19.5 12a7.5 7.5 0 11-2.4-5.5M19.5 3v4.5H15" />);
+export const Heart = icon(<path d="M12 20S3.5 15 3.5 9.2A4.4 4.4 0 0112 7.5a4.4 4.4 0 018.5 1.7C20.5 15 12 20 12 20z" />);
+export const HeartFull = icon(<path d="M12 20S3.5 15 3.5 9.200A4.4 4.4 0 0112 7.500a4.4 4.4 0 018.5 1.700C20.5 15 12 20 12 20z" />, "currentColor");
+export const Moon = icon(<path d="M19.5 14.500A8 8 0 019.5 4.500a8 8 0 1010 10z" />, "currentColor");
+export const Sun = icon(<><circle cx="12" cy="12" r="4" fill="currentColor" /><path d="M12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2M5.3 5.300l1.4 1.400M17.3 17.300l1.4 1.400M5.3 18.700l1.4-1.400M17.3 6.700l1.4-1.4" /></>);
+export const Picture = icon(<><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M4 16.500l5-5 4 4 2.5-2.5 4.5 4.5" /></>);
+export const Star = icon(<path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.5 1.2 6.400L12 17.300l-5.7 3.1 1.2-6.400L2.8 9.500l6.4-.8z" strokeWidth="1.8" />, "currentColor");

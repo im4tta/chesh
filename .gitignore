@@ -7,4 +7,3 @@ build
 .DS_Store
 *.md
 !README.md
-!public/images/decks/README.md

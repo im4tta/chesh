@@ -1,13 +1,13 @@
 {
-  "name": "Chesh — ចេះភាសាខ្មែរ",
+  "name": "ចេះ Chesh — សៀវភៅរៀនភាសាខ្មែរ",
   "short_name": "Chesh",
-  "description": "Learn Khmer with Chesh — alphabet, vocabulary, numbers, and more.",
+  "description": "Khmer picture books that read themselves aloud, with flashcards.",
   "id": "../",
   "start_url": "../",
   "scope": "../",
   "display": "standalone",
-  "background_color": "#bfe9ff",
-  "theme_color": "#bfe9ff",
+  "background_color": "#dcefe9",
+  "theme_color": "#dcefe9",
   "categories": [
     "education",
     "kids",

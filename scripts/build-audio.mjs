@@ -1,21 +1,25 @@
 /**
  * Turns KiriTTS recordings into the app's small offline audio.
  *
- *   node scripts/build-audio.mjs <folder>
+ *   node scripts/build-audio.mjs <folder>    build public/audio
+ *   node scripts/build-audio.mjs --list      print every text the app speaks
  *
- * <folder>/batches.json lists what was recorded:
- *   [{ "file": "0.wav", "sprite": "animals", "keys": ["animal-1", …], "texts": ["ឆ្កែ", …] }]
- * where one wav holds the texts read one after another. This cuts each wav at
- * its pauses, trims and levels every clip, and packs each deck into
- * one mono mp3 (public/audio/<sprite>.mp3) with an index in src/data/audio.json.
- * A null key skips that text; a later batch replaces an earlier take.
- * Get the texts from `node scripts/audio-texts.mjs`. Needs ffmpeg.
+ * <folder>/batches.json lists what was recorded, one wav per batch, its texts
+ * read one after another with pauses between them:
+ *   [{ "file": "0.wav", "texts": ["ឆ្កែ", "ឆ្មា"], "use": [true, false] }]
+ * Optional: `use` drops bad takes (a later batch replaces earlier takes);
+ * `words` is the word timing from KiriTTS's get_word_timestamps, needed when a
+ * text has pauses inside it; `highlight` keeps that timing so the app can light
+ * up each word as it is read; `say` maps a text to what was spoken for it.
+ * Each clip is cut out, trimmed and levelled, and each book becomes one mono
+ * mp3 (public/audio/<book>.mp3) with an index in src/content/audio.json.
+ * Needs ffmpeg. The voice is "Maly".
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { collect } from "./audio-texts.mjs";
+import { spokenTexts } from "../src/content/spoken.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RATE = 24000;
@@ -84,51 +88,110 @@ function assign(runs, texts) {
   return cuts;
 }
 
+const letters = (text) => text.replace(/[^\p{L}\p{M}\p{N}ៗ]/gu, "");
+
+/** Split timed words into one group per text. */
+function groupWords(words, texts, say = {}) {
+  const queue = words.filter((w) => letters(w.text));
+  return texts.map((text) => {
+    const target = letters(say[text] || text);
+    const group = [];
+    let heard = "";
+    while (heard.length < target.length) {
+      if (!queue.length) throw new Error(`timing ran out at ${text}`);
+      group.push(queue[0]);
+      heard += letters(queue.shift().text);
+    }
+    if (heard !== target) throw new Error(`timing says ${heard}, expected ${target}`);
+    return group;
+  });
+}
+
+/** Cut at the word timing: each text owns the sounds from its first word on. */
+function cutByWords(runs, groups) {
+  const starts = groups.map((g) => g[0].start * 100 - 10);
+  return groups.map((_, i) => {
+    const own = runs.filter(([a, b]) => (a + b) / 2 >= starts[i] && (a + b) / 2 < (starts[i + 1] ?? Infinity));
+    // A breath on its own before the sentence is not part of it.
+    if (own.length > 1 && own[0][1] - own[0][0] < 18 && own[1][0] - own[0][1] > 30) own.shift();
+    if (!own.length) throw new Error("no sound for a text");
+    return [own[0][0], own.at(-1)[1]];
+  });
+}
+
+/** Word timing as [[end of the word in the text, seconds from clip start], …]. */
+function marks(text, group, clipStart) {
+  const out = [];
+  let at = 0;
+  let joined = false;
+  for (const word of group) {
+    for (const char of letters(word.text)) at = text.indexOf(char, at) + char.length;
+    while (at < text.length && /[^\p{L}\p{N}]/u.test(text[at])) at++; // punctuation and spaces go with the word before
+    if (joined || word.text === "ៗ") out.at(-1)[0] = at;
+    else out.push([at, Number(Math.max(0, word.start - clipStart).toFixed(2))]);
+    joined = word.text === "ក" || word.text === "មេ"; // first syllables of កវែង and មេអំបៅ
+  }
+  return out;
+}
+
+const wanted = spokenTexts();
+if (process.argv[2] === "--list") {
+  console.log([...new Set(Object.values(wanted).flat())].join("\n"));
+  process.exit();
+}
 const folder = process.argv[2];
 if (!folder) throw new Error("usage: node scripts/build-audio.mjs <folder with batches.json and wavs>");
-const wanted = await collect();
-const clips = {};
-for (const batch of JSON.parse(fs.readFileSync(path.join(folder, "batches.json"), "utf8"))) {
-  const samples = decode(path.join(folder, batch.file));
+
+const clips = new Map();
+const timing = new Map();
+for (const { file, texts, use, words, highlight, say } of JSON.parse(fs.readFileSync(path.join(folder, "batches.json"), "utf8"))) {
+  const samples = decode(path.join(folder, file));
   const runs = findSpeech(samples);
-  const cuts = assign(runs, batch.texts);
+  const groups = words && groupWords(words, texts, say);
+  const cuts = groups ? cutByWords(runs, groups) : assign(runs, texts);
+  // A cut should fall on a longer pause than any pause left inside a clip.
+  const between = Math.min(...cuts.slice(1).map(([a], i) => a - cuts[i][1]));
+  const inside = Math.max(0, ...runs.slice(1).map(([a], i) => [a, a - runs[i][1]]).filter(([a]) => !cuts.some((c) => c[0] === a)).map(([, gap]) => gap));
+  console.log(`${file}: ${texts.length} clips, shortest cut ${between * 10} ms, longest pause inside ${inside * 10} ms${!groups && inside >= between ? "  <- check" : ""}`);
   cuts.forEach(([a, b], i) => {
-    if (!batch.keys[i]) return; // a take we chose not to use
+    if (use && !use[i]) return;
     const from = Math.max(0, a * FRAME - EDGE * RATE), to = Math.min(samples.length, b * FRAME + TAIL * RATE);
     const clip = samples.slice(from, to);
     const fade = 0.012 * RATE;
     for (let j = 0; j < fade; j++) { clip[j] *= j / fade; clip[clip.length - 1 - j] *= j / fade; }
-    // Same loudness for every word, never clipping.
+    // Same loudness for every clip, never clipping.
     const loud = clip.filter((v) => Math.abs(v) > 0.01);
     const rms = Math.sqrt(loud.reduce((s, v) => s + v * v, 0) / (loud.length || 1));
     const peak = clip.reduce((p, v) => Math.max(p, Math.abs(v)), 0);
-    const gain = Math.min(LOUDNESS / rms, 0.95 / peak);
-    (clips[batch.sprite] ??= {})[batch.keys[i]] = clip.map((v) => v * gain);
+    if (highlight) timing.set(texts[i], marks(texts[i], groups[i], from / RATE));
+    clips.set(texts[i], clip.map((v) => v * Math.min(LOUDNESS / rms, 0.95 / peak)));
   });
-  console.log(`${batch.file} ${batch.sprite}: ${runs.length} sounds → ${batch.texts.length} clips`);
 }
 
+const missing = [...new Set(Object.values(wanted).flat())].filter((text) => !clips.has(text));
+if (missing.length) throw new Error(`no recording for: ${missing.join(", ")}`);
+
 const outDir = path.join(root, "public/audio");
+fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
 const index = {};
 let bytes = 0;
-for (const [sprite, items] of Object.entries(wanted)) {
-  const parts = [];
+for (const [book, texts] of Object.entries(wanted)) {
+  const parts = [new Float32Array(GAP * RATE)];
   let at = GAP;
-  index[sprite] = {};
-  parts.push(new Float32Array(GAP * RATE));
-  for (const { key } of items) {
-    const clip = clips[sprite]?.[key];
-    if (!clip) throw new Error(`no recording for ${sprite}/${key}`);
-    index[sprite][key] = [Number(at.toFixed(3)), Number((clip.length / RATE + 0.05).toFixed(3))];
+  index[book] = {};
+  for (const text of texts) {
+    const clip = clips.get(text);
+    index[book][text] = [Number(at.toFixed(2)), Number((clip.length / RATE + 0.05).toFixed(2))];
+    if (timing.has(text)) index[book][text].push(timing.get(text));
     parts.push(clip, new Float32Array(GAP * RATE));
     at += clip.length / RATE + GAP;
   }
   const pcm = Buffer.concat(parts.map((p) => Buffer.from(p.buffer, p.byteOffset, p.byteLength)));
-  const file = path.join(outDir, `${sprite}.mp3`);
+  const file = path.join(outDir, `${book}.mp3`);
   execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "f32le", "-ar", String(RATE), "-ac", "1", "-i", "-", "-map_metadata", "-1", "-c:a", "libmp3lame", "-b:a", "32k", "-compression_level", "0", file], { input: pcm });
   bytes += fs.statSync(file).size;
 }
 const lines = Object.entries(index).map(([k, v]) => ` ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
-fs.writeFileSync(path.join(root, "src/data/audio.json"), `{\n${lines.join(",\n")}\n}\n`);
-console.log(`${Object.values(index).reduce((n, s) => n + Object.keys(s).length, 0)} clips, ${(bytes / 1e6).toFixed(2)} MB`);
+fs.writeFileSync(path.join(root, "src/content/audio.json"), `{\n${lines.join(",\n")}\n}\n`);
+console.log(`${Object.values(index).reduce((n, s) => n + Object.keys(s).length, 0)} clips in ${Object.keys(index).length} files, ${(bytes / 1e6).toFixed(2)} MB`);

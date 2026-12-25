@@ -1,7 +1,7 @@
 "use client";
 
-// Screens live in the URL hash (#/deck/animals/play) so the phone's back
-// button works and the site stays a single static page.
+// Screens live in the URL hash (#/book/puppy) so the phone's back button works
+// and the site stays a single static page.
 
 import { useSyncExternalStore } from "react";
 
