@@ -1,11 +1,11 @@
-import FlashcardApp from "@/components/flashcard-app";
-import { UpdateToast } from "@/components/update-toast";
+import { App } from "@/components/app";
+import { Offline } from "@/components/offline";
 
-export default function Home() {
+export default function Page() {
   return (
     <>
-      <FlashcardApp />
-      <UpdateToast />
+      <App />
+      <Offline />
     </>
   );
 }

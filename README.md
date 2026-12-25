@@ -27,114 +27,42 @@ Pick a deck and start flipping cards.
 
 ## ✨ Features
 
-| | Feature | |
-|---|---|---|
-| 🎨 | **Kids-friendly UI** | Bright candy palette, big emoji, playful animations, extra-rounded corners |
-| 📚 | **24 decks** | Consonants → subscripts → vowels → numbers → colors → greetings → family → animals → food → body parts → days → solar system → months → time → daily items → buildings → relatives → feelings → weather → transportation → nature → fruits → jobs |
-| 🆎 | **Vowel coverage** | Independent vowels & dependent vowel signs, flagged for native-speaker review |
-| 🔤 | **Proper Khmer rendering** | Noto Sans Khmer via `next/font/google` for correct script display |
-| 🖼️ | **Auto-detected images** | Drop kid-safe photos into `public/images/decks/{deckId}/{cardId}.jpg` — they appear on cards automatically |
-| ⭐ | **Spaced repetition** | Built-in Leitner-box system (6 levels). Cards you miss come back sooner |
-| 📋 | **Word list panel** | See all session words alongside the flashcard with ✅/🔄 status per card — no more guessing what's left |
-| 🔊 | **Pronunciation** | Browser-native speech synthesis for Khmer (tap the speaker icon) |
-| ⌨️ | **Keyboard shortcuts** | Space/Enter to reveal, arrows or Y/N to mark right/wrong |
-| 📱 | **PWA** | Install on your home screen, works offline, receives update notifications |
-| 💾 | **Session persistence** | Progress survives a page refresh |
-| 🔒 | **No tracking** | No accounts, no analytics, nothing leaves the browser |
-| 🌐 | **Bilingual** | Khmer script + English meaning on every card |
+- **Made for children who can't read yet** — tap anything and it speaks. Big pictures, big buttons, an elephant to cheer you on.
+- **24 decks in two lands** — អក្សរ (letters) and ពាក្យ (words).
+- **Listen, play, write** — swipe through the cards, find what you hear, or trace the letter with a finger.
+- **Gentle practice** — two choices for a new word, up to four as it becomes familiar. Missed words come back at the end of the round. Progress is kept with a Leitner-box schedule in `localStorage`.
+- **One clear Khmer voice, offline** — every card is recorded with [KiriTTS](https://www.kiritts.com) (voice: Maly). All recordings together are under 1 MB.
+- **Works offline** — letters, words and voices are saved on the first visit (about 2 MB); pictures (about 5 MB) follow in the background.
+- **No tracking** — no accounts, no analytics, nothing leaves the browser.
 
 ---
 
-## 📖 How It Works
-
-```
-Choose a deck
-    ↓
-See the Khmer word + emoji → say it out loud → tap "Show Answer"
-    ↓
-Mark yourself correct (✅) or needs review (🔄)
-    ↓
-See your score → study again or pick another deck
-```
-
-All progress saves automatically. Missed cards come back within the same session so kids keep practicing until it sticks.
-
----
-
-## 🧠 Spaced Repetition (Leitner System)
-
-| Box | Interval | Meaning |
-|-----|----------|---------|
-| 0 | Immediate | Just missed — must retry now |
-| 1 | 1 day | Beginning to stick |
-| 2 | 2 days | Getting familiar |
-| 3 | 4 days | Solid recognition |
-| 4 | 9 days | Strong recall |
-| 5 | 18 days | Mastered |
-
-Correct answers promote a card up one box. Wrong answers drop it back to box 0. Progress persists in `localStorage`.
-
----
-
-## 🖼️ Adding Photos to Cards
-
-The app uses **emoji-only by default** (safe for everyone). To add real photos:
-
-1. Generate kid-safe images (see [IMAGE_SETUP.md](IMAGE_SETUP.md) for Gemini prompt templates)
-2. Save to `public/images/decks/{deckId}/{filename}.{ext}`
-3. Restart the dev server — images appear automatically next to each card's emoji
-
-### Image naming
-
-The app tries two filename patterns (in order):
-
-1. **Slugified English name** — the card's `english` label, lowercased with all non-alphanumeric characters replaced by a single `-`. For `english: "Hand / Arm"` → `hand-arm.jpg`.
-2. **Card ID fallback** — the card's `id` field, e.g. `body-7.jpg`.
-
-Place the file as `public/images/decks/{deckId}/{stem}.{ext}` where `ext` is one of `png`, `jpg`, `jpeg`, `webp`.
-
-> **Common pitfalls &raquo;** Special characters in English names (`/`, `(`, `)`, `&`, `#`) are stripped by the slugifier. `"Cart / Wagon"` becomes `cart-wagon`, not `cart---wagon` or any other variant. Always match the **exact** slugify() output — see [src/lib/utils.js](src/lib/utils.js) for the logic.
-
-### Verifying
-
-```bash
-npm run build    # rebuilds the static export into out/
-```
-
-Missing images are handled silently (emoji fallback). You can add images one deck at a time.
-
----
-
-## 📁 Project Structure
+## 📁 Project structure
 
 ```
 src/
-├── app/
-│   ├── layout.js             # Root layout, fonts, PWA meta tags
-│   ├── page.js               # Entry point
-│   └── globals.css           # Kids-friendly theme + animations
-├── components/
-│   ├── flashcard-app.js      # Root: deck picker ↔ session state
-│   ├── deck-selector.js      # Colorful deck grid with star mastery
-│   ├── flashcard-session.js  # Orchestrates one study session
-│   ├── flashcard-display.js  # Card: Khmer front, English flip side
-│   ├── session-progress.js   # Animated progress bar + dot track
-│   ├── session-results.js    # End-of-session celebration with stars
-│   ├── word-list.js          # Sidebar showing all words + status
-│   └── update-toast.js       # PWA update notification
+├── app/            # page, fonts, globals.css (the whole look lives here)
+├── components/     # home, deck, listen, play, write, finish, mascot
 ├── data/
-│   ├── deck-registry.js      # Central deck list — add a deck here
-│   └── decks/                # 19 deck files (consonants → feelings)
-├── hooks/
-│   ├── use-session.js        # React wrapper around sessionManager
-│   ├── use-keyboard.js       # Keyboard shortcut hooks
-│   └── use-speech.js         # Web Speech API for Khmer
-└── lib/
-    ├── mastery-store.js      # Leitner-box spaced repetition
-    ├── session-manager.js    # Session state machine
-    ├── storage-adapter.js    # sessionStorage wrapper
-    └── utils.js              # cn() helper + getCardImageUrl()
+│   ├── decks/      # one file per deck: the words
+│   ├── phrases.json# what the app itself says ("Well done!")
+│   ├── audio.json  # generated: where each clip starts in its mp3
+│   └── images.json # generated: which picture belongs to which card
+└── lib/            # audio player, quiz builder, saved progress
+scripts/            # audio, image and offline build steps
 ```
+
+## 🔊 Changing the audio
+
+`npm test` fails if any Khmer text has no recording. To add or replace some:
+
+1. `node scripts/audio-texts.mjs` lists every text the app speaks.
+2. Read them with KiriTTS as wav, a few words per recording, **one word per line with a blank line between**. Long lists of single letters blur together; four at a time is reliable.
+3. Put the wavs in a folder with a `batches.json` (format at the top of `scripts/build-audio.mjs`) and run `npm run audio -- <folder>`. It needs recordings for every text, and ffmpeg.
+
+## 🖼️ Changing the pictures
+
+Drop a png or jpg into `public/images/decks/<deck>/`, named after the English word (`hand-arm.jpg`) or the card id (`body-6.jpg`), then run `npm run images`. It is shrunk to WebP and linked to its card.
 
 ---
 
@@ -176,9 +104,8 @@ src/
 The app is a full Progressive Web App:
 
 - **Installable** — "Add to Home Screen" on any supported browser
-- **Offline-capable** — service worker caches all static assets
+- **Offline-capable** — `npm run build` lists every file with its hash in `out/sw.js`, so updates download only what changed
 - **Auto-updating** — notification toast when a new version is available
-- **Push-ready** — push subscription infrastructure is wired up
 
 ---
 
@@ -187,9 +114,9 @@ The app is a full Progressive Web App:
 | Layer | Choice |
 |---|---|
 | Framework | Next.js 16.2 · React 19 |
-| Styling | Tailwind CSS 4 (kids-friendly palette) |
-| Font | Noto Sans Khmer + Baloo 2 (display) via `next/font/google` |
-| Speech | Web Speech API (browser-native TTS) |
+| Styling | Plain CSS in `globals.css`, on the Tailwind 4 reset |
+| Font | Kantumruy Pro (interface) + Battambang (letters) via `next/font/google` |
+| Speech | KiriTTS recordings, played with the Web Audio API |
 | PWA | Custom service worker + manifest |
 | Storage | `localStorage` — no database, no accounts |
 | Bundler | Turbopack (dev) · Next.js compiler (prod) |
@@ -199,18 +126,3 @@ The app is a full Progressive Web App:
 ## 📄 License
 
 MIT — see [LICENSE](./LICENSE). Educational content (Khmer words/translations) is provided as-is for personal/family use.
-
-### Learning Khmer lessons
-
-Open **Learning Khmer lessons** from the deck picker to explore 15 spelling,
-reading, and conversation lessons adapted from the supplied Learning Khmer
-(ReanKhmer) v0.0.1-beta1 database. Reading lessons include recordings and
-available multiple-choice questions; conversations include recordings and
-illustrations for individual lines. The consonants and numbers decks also use
-recordings from the original distribution, with browser speech as a fallback.
-Media is cached after it is played or viewed for offline use.
-
-The original Windows/Flash activities have not all been recreated. One reading
-question has no correct answer marked in the source database and is omitted.
-The original archive does not include a clear license for its media or lesson
-content; confirm permission before redistributing them.

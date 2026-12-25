@@ -74,6 +74,11 @@ function notify() {
   listeners.forEach((fn) => { try { fn(); } catch {} });
 }
 
+/** The saved progress exactly as stored: changes whenever progress changes. */
+export function readSaved() {
+  try { return window.localStorage.getItem(STORAGE_KEY); } catch { return null; }
+}
+
 export function onMasteryChange(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -91,7 +96,9 @@ function saveAll(data) {
 }
 
 function todayKey(date = new Date()) {
-  return date.toISOString().slice(0, 10); // YYYY-MM-DD, local-ish enough for a streak
+  // Local calendar day: in Cambodia (UTC+7) a UTC date is still "yesterday" until 7am.
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 export const masteryStore = {
