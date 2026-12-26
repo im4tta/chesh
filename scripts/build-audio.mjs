@@ -13,7 +13,8 @@
  * up each word as it is read; `say` maps a text to what was spoken for it.
  * Each clip is cut out, trimmed, slowed down (SPEED) and levelled, and each book becomes one mono
  * mp3 (public/audio/<book>.mp3) with an index in src/content/audio.json.
- * Needs ffmpeg. The voice is "Maly".
+ * Needs ffmpeg. Lessons are read by "Maly"; the friend (talk.mjs) is "Theary",
+ * asked for a calm grown-up chat and recorded with `speed` 0.88.
  */
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
