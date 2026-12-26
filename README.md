@@ -12,7 +12,7 @@ Chesh combines two earlier projects: the illustrated books of [akshara](https://
 - **Settings** (the gear on the rewards page): voice speed without changing the pitch, how much the friend talks, sound effects, English on or off, night mode, name, start over.
 - **Rewards**: coins for right answers and finished books, new friends to unlock, and a podium of the child's own best books. Nothing is compared with other children.
 - **Offline**: the shelf is saved on the first visit (1.9 MB); all pages and voices (about 8 MB) follow in the background.
-- One recorded voice throughout, made with [KiriTTS](https://www.kiritts.com) (voice: Maly).
+- Recorded voices made with [KiriTTS](https://www.kiritts.com): Maly reads the lessons, Theary is the friend.
 
 ## Run it
 
