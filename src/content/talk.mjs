@@ -204,6 +204,22 @@ const play = {
     ["អត់អីទេ រៀនបន្តិចម្តងៗ គង់តែចេះ។", "That’s all right. Little by little, you’ll get there."],
   ],
 
+  // Writing: the lines above that also suit a drawing, so they need no new recording
+  startWriting: [
+    ["ត្រៀមខ្លួនហើយនៅ? តោះចាប់ផ្តើម។", "Are you ready? Let’s start."],
+  ],
+  rightWriting: [
+    ["ត្រូវហើយអូន។", "That’s right."],
+    ["ហ្នឹងហើយ ត្រូវហើយ។", "That’s it, you got it."],
+    ["ពូកែណាស់អូន។", "You’re so good at this."],
+    ["ល្អណាស់អូន។", "Very good."],
+    ["មែនហើយ អូនចេះហើយ។", "Yes, you know this one."],
+  ],
+  wrongWriting: [
+    ["អត់ទាន់ត្រូវទេ សាកម្តងទៀតមើល។", "Not quite. Try again."],
+    ["អត់អីទេ ខ្ញុំក៏ធ្លាប់ច្រឡំដែរ។", "That’s all right. I get mixed up too."],
+  ],
+
   // Flashcards
   sayIt: [
     ["និយាយឱ្យឮៗសិន ហើយចាំចុចលើកាតណា។", "Say it out loud first, then tap the card."],

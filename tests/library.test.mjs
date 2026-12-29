@@ -8,7 +8,9 @@ import { answer, isDue, nextStreak, pickRound, requeue, ROUND } from "../src/lib
 import { ending, greeting, opening, pickLine, reaction, remember, speaksUp } from "../src/lib/chatter.mjs";
 import { stretch } from "../src/lib/stretch.mjs";
 import { talk } from "../src/content/talk.mjs";
-import { byText, makeQuiz, QUESTIONS } from "../src/lib/quiz.mjs";
+import { byText, canWrite, digitOf, makeQuiz, makeWriting, QUESTIONS, writingId } from "../src/lib/quiz.mjs";
+import { extent, makeReader, passes } from "../src/lib/digits.mjs";
+import { drawings } from "./drawings.mjs";
 
 const root = new URL("..", import.meta.url);
 const clips = JSON.parse(readFileSync(new URL("src/content/audio.json", root)));
@@ -158,4 +160,40 @@ test("changing the voice speed changes the length, not the pitch or loudness", (
     const loud = Math.sqrt(middle.reduce((sum, v) => sum + v * v, 0) / middle.length);
     assert.ok(Math.abs(loud - 0.5 / Math.SQRT2) < 0.03, `${speed}: loudness ${loud}`);
   }
+});
+
+const read = makeReader(JSON.parse(readFileSync(new URL("src/content/digits.json", root))));
+
+test("a drawn digit passes for itself, wherever and however large it is", () => {
+  drawings.forEach((drawing, digit) => {
+    for (const [scale, shift] of [[1, 0], [0.4, 50], [0.7, 5]]) {
+      const moved = drawing.map((stroke) => stroke.map(([x, y]) => [x * scale + shift, y * scale + shift]));
+      const chances = read(moved);
+      assert.ok(Math.abs(chances.reduce((a, b) => a + b) - 1) < 1e-6);
+      assert.equal(chances.indexOf(Math.max(...chances)), digit, `${digit} read as ${chances.map((p) => p.toFixed(2))}`);
+      assert.deepEqual([...chances.keys()].filter((other) => passes(chances, other)), [digit]);
+    }
+  });
+});
+
+test("scribbles, lines and dots don't pass for any digit", () => {
+  const zigzag = [Array.from({ length: 14 }, (_, i) => [10 + i * 6, i % 2 ? 85 : 15])];
+  const tangle = [Array.from({ length: 60 }, (_, i) => [50 + 40 * Math.sin(i * 2.1), 50 + 40 * Math.cos(i * 1.3)])];
+  for (const drawing of [zigzag, tangle, [[[10, 50], [90, 52]]], [[[50, 10], [50, 90]]], [[[15, 15], [85, 85]], [[85, 15], [15, 85]]]]) {
+    const chances = read(drawing);
+    assert.ok(drawings.every((_, digit) => !passes(chances, digit)), chances.map((p) => p.toFixed(2)).join(" "));
+  }
+  assert.equal(extent([]), 0);
+  assert.equal(extent([[[50, 50]]]), 0);
+  assert.ok(extent(drawings[0]) > 50);
+});
+
+test("the writing game asks for single digits, unknown ones first", () => {
+  assert.deepEqual(books.filter(canWrite).map((b) => b.id), ["numbers"]);
+  const book = books.find(canWrite);
+  assert.deepEqual(book.pages.map(digitOf), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, -1]);
+  const known = Object.fromEntries(book.pages.slice(0, 3).map((page) => [writingId(page), { box: 2, due: 0 }]));
+  const quiz = makeWriting(book, known);
+  assert.equal(new Set(quiz).size, QUESTIONS);
+  assert.equal(quiz.filter((page) => writingId(page) in known).length, 1);
 });

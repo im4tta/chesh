@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { bookById, books } from "@/content/books.mjs";
 import { groupById } from "@/content/looks.mjs";
 import { isDue, pickRound } from "@/lib/learning.mjs";
+import { canWrite } from "@/lib/quiz.mjs";
 import { useRoute } from "@/lib/route";
 import { getSaved, useSaved } from "@/lib/store";
 import { Flashcards } from "./flashcards";
@@ -14,6 +15,7 @@ import { Bubble, useReady } from "./parts";
 import { Reader } from "./reader";
 import { Settings } from "./settings";
 import { Welcome } from "./welcome";
+import { Write } from "./write";
 
 const every = books.filter((book) => book.shelf !== "stories").flatMap((book) => book.pages);
 
@@ -48,6 +50,7 @@ function Screen() {
     return <Flashcards key={`review-${round}`} pick={() => pickRound(getSaved().cards, cardsDue(getSaved().cards))} onAgain={again} />;
   }
   if (screen === "play") return <Game key={`${id}-${round}`} id={id} book={book?.shelf === "stories" ? null : book} onAgain={again} />;
+  if (screen === "write" && book && canWrite(book)) return <Write key={`${book.id}-${round}`} book={book} onAgain={again} />;
   if (ready && !friend) return <Welcome />;
   if (screen === "me") return <Me />;
   if (screen === "settings") return <Settings />;

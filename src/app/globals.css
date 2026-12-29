@@ -243,7 +243,9 @@ img.art { width: 100%; height: 100%; object-fit: contain; pointer-events: none; 
 .actions { display: grid; gap: 12px; width: 100%; }
 .cover-sheet .actions:has(> :nth-child(3)) { grid-template-columns: 1fr 1fr; }
 .cover-sheet .actions:has(> :nth-child(3)) .button-main { grid-column: 1 / -1; }
+.cover-sheet .actions:has(> :nth-child(4)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cover-sheet .actions .button { padding-inline: 14px; }
+.cover-sheet .actions:has(> :nth-child(4)) .button { padding-inline: 6px; }
 .cover-sheet .actions:has(> :nth-child(3)) .button:not(.button-main) { flex-direction: column; gap: 4px; padding-block: 10px; line-height: 1.35; }
 
 .reward { justify-content: flex-end; }
@@ -318,6 +320,18 @@ img.art { width: 100%; height: 100%; object-fit: contain; pointer-events: none; 
 .tick { position: absolute; right: 10px; bottom: 10px; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: #0f8a4c; color: #fff; animation: pop 0.3s; }
 @keyframes shake { 25% { transform: translateX(-9px); } 60% { transform: translateX(8px); } }
 
+/* ---------- Writing game ---------- */
+.desk { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
+.pad { position: relative; width: min(100cqw, 100cqh, 560px); aspect-ratio: 1; border-radius: 32px; background: #fff; color: #2a1a12; box-shadow: 0 6px 0 rgb(0 0 0 / 0.18); }
+.pad > svg { width: 100%; height: 100%; border-radius: inherit; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.pad polyline { fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.guide { font-family: var(--font-letter), serif; font-size: 100px; fill: var(--tint); text-anchor: middle; pointer-events: none; }
+.pad-right { color: #0f8a4c; box-shadow: 0 0 0 8px #37d67a; }
+.pad .tick svg { width: 34px; height: 34px; }
+.pad-wrong { animation: shake 0.35s; }
+.pad-wrong polyline { opacity: 0.4; }
+.controls .big:disabled { opacity: 0.45; }
+
 /* ---------- Flashcards ---------- */
 .card { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 560px; max-height: 640px; margin: auto; perspective: 1800px; }
 .card-side {
@@ -370,6 +384,7 @@ img.art { width: 100%; height: 100%; object-fit: contain; pointer-events: none; 
 @media (max-height: 520px) {
   .tabbar { width: 330px; padding: 4px; } .tabbar a { min-height: 44px; } .tabbar small { display: none; }
   .hero { min-height: 170px; margin-top: 40px; } .cover-sheet .actions .button:not(.button-main) { flex-direction: row !important; }
+  .cover-sheet .actions:has(> :nth-child(4)) .button:not(.button-main) { gap: 6px; font-size: 0.95rem; } .cover-sheet .actions:has(> :nth-child(4)) .button:not(.button-main) svg { width: 22px; height: 22px; }
   .stage { gap: 8px; }
   .round { width: 44px; height: 44px; }
   .controls { position: absolute; inset: auto 0 12px; justify-content: space-between; padding: 0 max(14px, env(safe-area-inset-left)); min-height: 0; pointer-events: none; }

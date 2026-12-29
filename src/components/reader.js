@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { spoken } from "@/content/spoken.mjs";
 import { loadVoice, rustle, say, wordMarks } from "@/lib/audio";
 import { opening } from "@/lib/chatter.mjs";
+import { canWrite } from "@/lib/quiz.mjs";
 import { go } from "@/lib/route";
 import { BOOK_COINS, finishBook, getSaved, savePlace, toggleFavorite, useSaved } from "@/lib/store";
 import { chat, loadTalk, quiet } from "@/lib/talk";
@@ -187,6 +188,7 @@ export function Reader({ book }) {
               <>
                 <a className="button" href={`#/play/${book.id}`}><Icon.Headphones /><Label km="ស្តាប់ ហើយរក" en="Listening game" /></a>
                 <a className="button" href={`#/cards/${book.id}`}><Icon.Cards /><Label km="លេងកាត" en="Flashcards" /></a>
+                {canWrite(book) && <a className="button" href={`#/write/${book.id}`}><Icon.Pencil /><Label km="សរសេរ" en="Writing" /></a>}
               </>
             )}
           </div>
