@@ -16,7 +16,7 @@ export function pickLine(kind, said = [], random = Math.random) {
 export const remember = (said = [], km) => [...said.filter((line) => line !== km), km].slice(-REMEMBERED);
 
 /** Things the friend says unasked. The rest answers something the child did. */
-const UNASKED = /^(morning|day|evening|night|again|away|streak|resume|review|idle|rewards|waiting|sayIt|start|finished.*|open.*)$/;
+const UNASKED = /^(morning|day|evening|night|again|away|streak|resume|review|idle|rewards|waiting|sayIt|start|startWriting|finished.*|open.*)$/;
 /** Whether to speak, given the setting: "lots", "little" or "off". */
 export const speaksUp = (kind, chatty) => kind === "poke" || chatty === "lots" || (chatty === "little" && !UNASKED.test(kind));
 

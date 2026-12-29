@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { books } from "@/content/books.mjs";
 import { friends, lookOf } from "@/content/looks.mjs";
 import { isKnown } from "@/lib/learning.mjs";
+import { isWriting } from "@/lib/quiz.mjs";
 import { getSaved, setProfile, useSaved } from "@/lib/store";
 import { chat, loadTalk, quiet } from "@/lib/talk";
 import { Art, Cast } from "./art";
@@ -47,7 +48,7 @@ export function Me() {
     .map((book) => ({ book, known: knownIn(book, saved.cards) }))
     .filter((entry) => entry.known > 0)
     .sort((a, b) => b.known - a.known || b.known / b.book.pages.length - a.known / a.book.pages.length);
-  const words = Object.keys(saved.cards).filter((id) => isKnown(saved.cards, id)).length;
+  const words = Object.keys(saved.cards).filter((id) => !isWriting(id) && isKnown(saved.cards, id)).length;
   const stats = [
     [words, "ពាក្យ", "words"],
     [Object.keys(saved.finished).length, "សៀវភៅ", "books read"],
